@@ -1,0 +1,18 @@
+# The project name is set here because the folder is called "solution" (or "start") in every
+# project of this repository: without it, "docker compose down" in another project would stop this one.
+name: authorisation-and-jwt
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: authorisation-and-jwt-postgres
+    environment:
+      POSTGRES_DB: invoices
+      POSTGRES_USER: invoices
+      POSTGRES_PASSWORD: invoices
+    ports:
+      - "5453:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U invoices -d invoices"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
