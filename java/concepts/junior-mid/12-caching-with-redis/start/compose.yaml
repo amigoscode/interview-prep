@@ -1,0 +1,28 @@
+# The project name is set here because the folder is called "solution" (or "start") in every
+# project of this repository: without it, "docker compose down" in another project would stop this one.
+name: caching-with-redis
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: caching-with-redis-postgres
+    environment:
+      POSTGRES_DB: catalogue
+      POSTGRES_USER: catalogue
+      POSTGRES_PASSWORD: catalogue
+    ports:
+      - "5451:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U catalogue -d catalogue"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  redis:
+    image: redis:8-alpine
+    container_name: caching-with-redis-redis
+    ports:
+      - "6390:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 20

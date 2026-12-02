@@ -1,0 +1,13 @@
+<configuration>
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level %logger{30} - %msg%n</pattern>
+        </encoder>
+    </appender>
+    <!-- A request that fails with a 500 is reported by the test that sent it. Tomcat's stack trace is noise here. -->
+    <logger name="org.apache.catalina.core.ContainerBase" level="OFF"/>
+    <!-- Quiet on purpose: ./check prints one line per acceptance criterion. Set to INFO to debug. -->
+    <root level="ERROR">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>
