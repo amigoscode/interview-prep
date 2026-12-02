@@ -1,0 +1,15 @@
+<configuration>
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level %logger{30} - %msg%n</pattern>
+        </encoder>
+    </appender>
+    <!-- Quiet on purpose: ./check, ./demo and ./inspect print their own summary. Set to INFO to debug. -->
+    <root level="ERROR">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+    <!-- These two log every rejected SQL statement and every 500 as an ERROR with a stack trace.
+         The failing test already reports the same message. -->
+    <logger name="org.hibernate.engine.jdbc.spi.SqlExceptionHelper" level="OFF"/>
+    <logger name="org.apache.catalina.core.ContainerBase" level="OFF"/>
+</configuration>

@@ -1,0 +1,6 @@
+# Part of the acceptance checks (src/test/java/com/amigoscode/realdb/check). Do not edit.
+# Both do nothing during a normal test run. See check/probe/SuiteProbe.java.
+org.springframework.test.context.TestExecutionListener=\
+com.amigoscode.realdb.check.probe.SuiteProbe
+org.springframework.test.context.ContextCustomizerFactory=\
+com.amigoscode.realdb.check.probe.MutantContextCustomizerFactory
