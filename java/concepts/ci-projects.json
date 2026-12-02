@@ -13,5 +13,8 @@
   { "path": "java/concepts/junior-mid/12-caching-with-redis",         "startPass": 13, "total": 28 },
   { "path": "java/concepts/junior-mid/13-money-as-double",            "startPass": 9,  "total": 34 },
   { "path": "java/concepts/junior-mid/14-authorisation-and-jwt",     "startPass": 15, "total": 31 },
-  { "path": "java/concepts/junior-mid/15-equals-and-hashcode",       "startPass": 14, "total": 34 }
+  { "path": "java/concepts/junior-mid/15-equals-and-hashcode",       "startPass": 14, "total": 34 },
+  { "path": "java/concepts/junior-mid/16-batch-writes",               "startPass": 17, "total": 32 },
+  { "path": "java/concepts/junior-mid/17-testing-with-a-real-database", "startPass": 9, "total": 24 },
+  { "path": "java/concepts/junior-mid/18-virtual-threads",            "startPass": 17, "total": 25 }
 ]

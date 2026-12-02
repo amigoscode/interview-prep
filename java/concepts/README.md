@@ -26,6 +26,9 @@ under [`java/`](../).
 | 13 | Junior / mid | [Money as double](junior-mid/13-money-as-double/) | 1,000 payments of 0.10 add up to 100.00 and 99.99 is paid out |
 | 14 | Junior / mid | [Authorisation and JWT](junior-mid/14-authorisation-and-jwt/) | Merchant A reads merchant B's invoices by changing the id in the URL |
 | 15 | Junior / mid | [equals and hashCode](junior-mid/15-equals-and-hashcode/) | An item goes into a set, its quantity changes, and the set can no longer find it |
+| 16 | Junior / mid | [Batch writes](junior-mid/16-batch-writes/) | Importing 10,000 rows takes 10,000 round trips to the database |
+| 17 | Junior / mid | [Testing with a real database](junior-mid/17-testing-with-a-real-database/) | Every test is green and 4 of 4 features are broken on Postgres |
+| 18 | Junior / mid | [Virtual threads](junior-mid/18-virtual-threads/) | 200 slow requests, at most 20 in flight; the rest wait in a queue |
 
 The numbers are the suggested order. Each project stands on its own, so you can start anywhere.
 

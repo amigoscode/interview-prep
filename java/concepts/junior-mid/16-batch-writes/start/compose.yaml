@@ -1,0 +1,21 @@
+# The project name is set here because the folder is called "solution" (or "start") in every
+# project of this repository: without it, "docker compose down" in another project would stop this one.
+name: batch-writes
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: batch-writes-postgres
+    # pg_stat_statements counts every statement Postgres executes. ./demo and ./inspect read it to
+    # show what the database really received, which is not always what the application sent.
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=all"]
+    environment:
+      POSTGRES_DB: batching
+      POSTGRES_USER: batching
+      POSTGRES_PASSWORD: batching
+    ports:
+      - "5455:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U batching -d batching"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
