@@ -6,6 +6,11 @@ Stuck, or short on time? The same task number in [`TASKS_GUIDED.md`](TASKS_GUIDE
 code, the tests, the expected output and the explanation, step by step. Guided, the five tasks take
 about two hours.
 
+Done with a task? `./mvnw test -Dcheck=1` (or `2` to `5`, or `all`) runs the official checks for it:
+the worked solution's tests, kept in `checks/`. Write your own tests first; the checks are there to
+catch what yours missed. Where a task says "choose", the checks expect the solution's choice: see
+[What the checks expect](#what-the-checks-expect) at the end.
+
 ---
 
 ## Task 1: Create and Read an Order (10 min) (reported at Delivery Hero, 2023)
@@ -129,6 +134,36 @@ the same API in production?"
 **Hints:**
 - An in-memory token bucket per customer, refilled lazily from `Clock.instant()`
 - For the full exercise (fractional refill, backwards clocks, contention), see `java/rate-limiter`
+
+---
+
+## What the checks expect
+
+Most checks talk to the API over HTTP, on the paths the skeleton's controller already maps. A few
+call the classes the skeleton declares: `OrderService` (taken from Spring, so its constructor is up
+to you), `Placement` and `RateLimiter`. Beyond the acceptance criteria, they expect:
+
+- **Everywhere:** you take time from the injected `Clock` bean (the checks swap in their own), and
+  the rate limit reads `orders.rate-limit.capacity` and `orders.rate-limit.refill-per-second` (the
+  checks set them).
+- **Task 1:** the order JSON has `id`, `customerId`, `restaurantId`, `items`, `status`, `totalCents`
+  and `createdAt` (the clock's time, as an ISO-8601 string). `OrderService.place(request)` throws
+  (any exception) when the total does not fit in a `long`, instead of wrapping round. Changing the
+  list you passed in, or the list you got back, does not change the stored order.
+- **Task 2:** cancel is `POST /orders/{id}/cancel`, `200` with the order. Cancelling again is `200`
+  with the same order, unchanged. `PUT /orders/{id}` answers `200` with the order. Orders created in
+  the same instant are sorted by id, as UUIDs or as text.
+- **Task 3:** every error body is `application/problem+json` with `status` and `title`; a `404` has
+  the request path as `instance`. A `400` for invalid input has an `errors` object with one entry per
+  invalid field, keyed by its path: `customerId`, `items`, `items[0]`, `items[0].quantity`. A bad
+  query parameter or header is keyed by its parameter name: `size`, `idempotencyKey`.
+- **Task 4:** a replay answers `201` with the original order and the same `Location`. The same key
+  with a different body is `422`. `OrderService.place(request, key)` returns `replayed` `false` the
+  first time and `true` after, and throws (any exception) for a different body.
+- **Task 5:** the limit is per `customerId`. `RateLimiter.Decision.retryAfter` is the exact wait (2
+  seconds for an empty bucket at 0.5 per second), and `Retry-After` rounds it up. `new RateLimiter`
+  throws `IllegalArgumentException` for a capacity or refill rate of 0 or less, and
+  `NullPointerException` for a `null` clock.
 
 ---
 

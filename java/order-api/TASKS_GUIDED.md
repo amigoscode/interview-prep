@@ -703,6 +703,21 @@ Expecting code to raise a throwable.
 `50 × (Long.MAX_VALUE / 10)` does not fit in a `long`. With plain `*` it wraps around to a wrong
 number, and the order is created anyway. Put `Math.multiplyExact` back.
 
+### Check it
+
+The official checks for this task are the worked solution's own tests, kept in `checks/1`. They
+only run when you ask for them:
+
+```bash
+./mvnw test -Dcheck=1
+```
+
+```
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.009 s -- in com.amigoscode.orderapi.Task1CreateAndReadCheck
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
 ### What to take away
 
 - `201` plus a `Location` header for a create. `404` for an unknown id, never `500` or `200` with
@@ -1230,6 +1245,18 @@ Notice that every other test still passes. Each request alone is correct; only t
 
 Put the `computeIfPresent` version back.
 
+### Check it
+
+```bash
+./mvnw test -Dcheck=2
+```
+
+```
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.423 s -- in com.amigoscode.orderapi.Task2ListUpdateCancelCheck
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
 ### What to take away
 
 - A cancel is a state change, so it is `POST .../cancel` and the order stays readable. Cancelling
@@ -1744,6 +1771,18 @@ parameters fail for the same reason. `updateIsValidatedToo` still passes: the `P
 plain-parameter constraints, so its errors come through `handleMethodArgumentNotValid`. That is the
 table above, proven. Put the method back.
 
+### Check it
+
+```bash
+./mvnw test -Dcheck=3
+```
+
+```
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.944 s -- in com.amigoscode.orderapi.Task3ValidationCheck
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
 ### What to take away
 
 - Validate at the edge with annotations: `@NotBlank`, `@NotEmpty`, `@NotNull`, `@Min`, `@Max`,
@@ -2202,6 +2241,18 @@ level, with 100 calls. A race test that passes proves little, so test the race w
 to hit.
 
 Put `computeIfAbsent` back.
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=4
+```
+
+```
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.393 s -- in com.amigoscode.orderapi.Task4IdempotencyCheck
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### What to take away
 
@@ -2809,6 +2860,21 @@ most of their time getting the next task, not inside `tryTake`. If you want a ra
 make the threads spend their time in the code under test.
 
 Put `synchronized` back.
+
+### Check it
+
+Task 5 has two check classes: the `RateLimiter` on its own, and the limit over HTTP.
+
+```bash
+./mvnw test -Dcheck=5
+```
+
+```
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.224 s -- in com.amigoscode.orderapi.ratelimit.Task5RateLimiterCheck
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.102 s -- in com.amigoscode.orderapi.Task5RateLimitApiCheck
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### What to take away
 
