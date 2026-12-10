@@ -51,10 +51,15 @@ Available at **http://localhost:8080/h2-console**
 - `PUT    /api/users/{id}`   — Update user
 - `DELETE /api/users/{id}`   — Delete user
 
-### Todo (working but with intentional issues)
-- `GET    /api/todos`          — List all todos
-- `POST   /api/todos`          — Create todo
-- `DELETE /api/todos/{id}`     — Delete todo
+### Todo (solved on this branch, see [`SOLUTION.md`](SOLUTION.md))
+- `GET    /api/todos`                — List todos, a page: `?completed=&priority=&userId=&search=&page=&size=&sort=`
+- `GET    /api/todos/{id}`           — Get todo by ID
+- `POST   /api/todos`                — Create todo (validated)
+- `PUT    /api/todos/{id}`           — Update title, description, priority, due date
+- `PATCH  /api/todos/{id}/complete`  — Mark complete
+- `DELETE /api/todos/{id}`           — Delete todo (and its comments)
+- `GET    /api/todos/overdue`        — Incomplete todos due before today
+- `GET    /api/todos/upcoming?days=3` — Incomplete todos due in the next N days
 
 ### Comment (partially implemented)
 - `GET    /api/comments/todo/{todoId}` — Get comments for a todo

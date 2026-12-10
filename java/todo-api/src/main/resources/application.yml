@@ -26,5 +26,10 @@ spring:
     init:
       mode: always
 
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+
 server:
   port: 8080

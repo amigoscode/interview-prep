@@ -2,6 +2,7 @@ package com.amigoscode.interview.user;
 
 import com.amigoscode.interview.todo.Todo;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -35,7 +36,9 @@ public class User {
 
     private LocalDateTime createdAt;
 
-    @OneToMany(mappedBy = "user")
+    // A todo has no meaning without its owner: deleting the user deletes their todos
+    // (and, through Todo.comments, the todos' comments).
+    @OneToMany(mappedBy = "user", cascade = CascadeType.REMOVE)
     @JsonIgnoreProperties({"user", "comments"})
     private List<Todo> todos = new ArrayList<>();
 
