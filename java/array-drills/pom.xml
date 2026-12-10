@@ -55,4 +55,94 @@
       </plugin>
     </plugins>
   </build>
+
+  <!--
+    The official checks: the same tests as the worked solution, kept out of your build until you ask
+    for them. They live in checks/, one folder per drill, and only run with -Dcheck:
+
+      ./mvnw test -Dcheck=largest-elements    runs the checks for one drill (the folder name in checks/)
+      ./mvnw test -Dcheck=all                 runs every check
+
+    The other drills: max-subarray, pair-sum, order-timeline, destination-city, zone-stats.
+    Your own tests in src/test still compile, but only the checks run. Write your own tests first.
+  -->
+  <profiles>
+    <profile>
+      <id>check-one-task</id>
+      <activation>
+        <property><name>check</name><value>!all</value></property>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>build-helper-maven-plugin</artifactId>
+            <version>3.6.1</version>
+            <executions>
+              <execution>
+                <id>add-checks</id>
+                <phase>generate-test-sources</phase>
+                <goals><goal>add-test-source</goal></goals>
+                <configuration>
+                  <sources>
+                    <source>checks/${check}</source>
+                  </sources>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <profile>
+      <id>check-all</id>
+      <activation>
+        <property><name>check</name><value>all</value></property>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>build-helper-maven-plugin</artifactId>
+            <version>3.6.1</version>
+            <executions>
+              <execution>
+                <id>add-checks</id>
+                <phase>generate-test-sources</phase>
+                <goals><goal>add-test-source</goal></goals>
+                <configuration>
+                  <sources>
+                    <source>checks/largest-elements</source>
+                    <source>checks/max-subarray</source>
+                    <source>checks/pair-sum</source>
+                    <source>checks/order-timeline</source>
+                    <source>checks/destination-city</source>
+                    <source>checks/zone-stats</source>
+                  </sources>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <profile>
+      <id>checks</id>
+      <activation>
+        <property><name>check</name></property>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <configuration>
+              <includes><include>**/*Check.java</include></includes>
+              <failIfNoTests>true</failIfNoTests>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

@@ -6,6 +6,11 @@ take 35). For a one-hour mock the interviewer picks two or three tasks; Task 5 s
 For every task: say the approach and its time and space complexity before you type, and ask about
 the edge cases (empty input, duplicates, negatives, no answer) before you decide them yourself.
 
+Done with a task? `./mvnw test -Dcheck=largest-elements` runs the official checks for Task 1: the
+worked solution's tests, kept in `checks/`. The other folders are `max-subarray`, `pair-sum`,
+`order-timeline`, `destination-city` and `zone-stats`; `-Dcheck=all` runs them all. Write your own
+tests first; the checks are there to catch what yours missed.
+
 ---
 
 ## Task 1: Largest, Second Largest, Kth Largest (8 min) (reported at Delivery Hero bar raiser, 2022)
@@ -157,6 +162,27 @@ orders.*
   `max(Map.Entry.comparingByValue())`. For the tie-break, `.thenComparing` on the key, reversed,
   because `max` keeps the greatest. `groupingBy(Order::zone, TreeMap::new, counting())` gives a
   sorted map
+
+## What the checks expect
+
+The checks hold you to the acceptance criteria above, plus these details the tasks leave open:
+
+- **Task 1** (`largest-elements`): `kthLargest` throws `IllegalArgumentException` when k is outside
+  `1..n`, and leaves the caller's array in its original order.
+- **Task 2** (`max-subarray`): `maxSubarraySum(null)` throws `NullPointerException`. The stretch
+  (`maxSubarray` returning a `Subarray`) is checked in its own group, `StretchIndices`.
+- **Task 3** (`pair-sum`): `pairsWithSum(null, k)` throws `NullPointerException`, and the list it
+  returns is unmodifiable (`clear()` throws `UnsupportedOperationException`). The stretch
+  (`countPairs`) is checked in its own group, `StretchCount`.
+- **Task 4** (`order-timeline`): the constructor throws `NullPointerException` for null and
+  `IllegalArgumentException` for unsorted input; `countInWindow(from, to)` with `from > to` throws
+  `IllegalArgumentException`.
+- **Task 5** (`destination-city`): both versions are checked with the same tests. A null city in a
+  leg throws `NullPointerException` (from `Leg`'s constructor or from the method, either works). A
+  loop throws an `IllegalArgumentException` whose message contains `loop`; several dead ends throw
+  one whose message names every dead-end city (for `A->B, A->C`, both `B` and `C`).
+- **Follow-up 2** (`zone-stats`): `ordersPerZone` and `busiestZone` throw `NullPointerException` for
+  a null list or an order with a null zone.
 
 ## Questions to Ask Afterwards
 

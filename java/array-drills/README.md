@@ -19,6 +19,23 @@ two or three tasks and leaves time for the questions at the end.
 - JDK 21+
 - `./mvnw test`. The first real test is `@Disabled("story 1: remove this line to begin")`.
 
+## Check Your Work
+
+`checks/` holds the official checks: the worked solution's own tests, one folder per drill. They
+stay out of `./mvnw test` so they don't give the answers away. Write your own tests first, then:
+
+```bash
+./mvnw test -Dcheck=largest-elements   # the checks for Task 1
+./mvnw test -Dcheck=all                # every check
+```
+
+The folders are `largest-elements` (Task 1), `max-subarray` (Task 2), `pair-sum` (Task 3),
+`order-timeline` (Task 4), `destination-city` (Task 5 and its streams rewrite) and `zone-stats`
+(Task 5, Follow-up 2). The checks call only the classes and methods already in the skeleton. The
+stretch goals are checked too, in their own group, so they fail until you build them. The few
+details the tasks leave open are listed under "What the checks expect" in
+[`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md).
+
 ## How the Interview Runs
 
 One user story at a time. Open [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md), cover everything
