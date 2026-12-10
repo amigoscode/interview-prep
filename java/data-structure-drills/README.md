@@ -17,6 +17,22 @@ out loud, and prove it works with tests, not just type a memorised answer. The i
 - `./mvnw test`. Each task has one test marked `@Disabled("story N: remove this line to begin")`;
   remove the line for the task you were given.
 
+## Check Your Work
+
+`checks/` holds the official checks: the worked solution's own tests, one folder per drill. They
+stay out of `./mvnw test` so they don't give the answers away. Write your own tests first, then:
+
+```bash
+./mvnw test -Dcheck=multiplier   # the checks for Task 1
+./mvnw test -Dcheck=all          # every check
+```
+
+The folders are `multiplier` (Task 1), `ordered-set` (Task 2), `lru-cache` (Task 3) and
+`dinner-plates` (Task 4). Run only the ones for the tasks you were given. The checks call only the
+classes and methods already in the skeleton, including `DinnerPlates.stackCount()`. The few details
+the tasks leave open are listed under "What the checks expect" in
+[`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md).
+
 ## How the Interview Runs
 
 The interviewer picks two tasks. Open [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md), cover

@@ -3,6 +3,11 @@
 Sequential user stories, one at a time. The interviewer picks **2 of the 4 tasks**. Budget
 **45 minutes** for the two, including the questions at the end.
 
+Done with a task? `./mvnw test -Dcheck=multiplier` runs the official checks for Task 1: the
+worked solution's tests, kept in `checks/`. The other folders are `ordered-set`, `lru-cache` and
+`dinner-plates`; `-Dcheck=all` runs them all. Write your own tests first; the checks are there to
+catch what yours missed.
+
 ---
 
 ## Task 1: Multiply Without `*` (15 min) (reported at talabat, 2023)
@@ -87,6 +92,24 @@ was a working solution with test cases.*
 - Trim empty stacks off the right end so `pop` always takes from the last stack
 
 ---
+
+## What the checks expect
+
+The checks hold you to the acceptance criteria above, plus these details the tasks leave open:
+
+- **Task 1** (`multiplier`): the `ArithmeticException` message contains `overflow`, as
+  `Math.multiplyExact`'s does (`"integer overflow"`).
+- **Task 2** (`ordered-set`): `push(null)` throws `NullPointerException`. `intersect` keeps this
+  set's order (`[1, 2, 3, 4]` intersect `[4, 9, 2]` is `[2, 4]`). A value removed and pushed again
+  goes to the end. Changing what `values()` or `orderedValues()` returned throws
+  `UnsupportedOperationException`.
+- **Task 3** (`lru-cache`): capacity 0 or less throws `IllegalArgumentException`; a null key or
+  value in `put`, or a null key in `get`, throws `NullPointerException`. The stretch, 8 threads at
+  once, is checked in its own group, `Stretch_ThreadSafety`, so it fails until you make the cache
+  thread-safe.
+- **Task 4** (`dinner-plates`): capacity 0 throws `IllegalArgumentException`. `popAtStack` with a
+  negative or missing index returns an empty `OptionalInt`. The checks also call `stackCount()`,
+  the package-private method in the skeleton.
 
 ## Questions to Ask Afterwards
 
