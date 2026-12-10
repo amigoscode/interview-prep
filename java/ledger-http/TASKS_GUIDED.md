@@ -20,7 +20,7 @@ cd java/ledger-http
 ```
 
 ```
-[WARNING] Tests run: 2, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 5.673 s -- in com.amigoscode.ledgerhttp.LedgerAppTest
+[WARNING] Tests run: 2, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0.821 s -- in com.amigoscode.ledgerhttp.LedgerAppTest
 [WARNING] Tests run: 2, Failures: 0, Errors: 0, Skipped: 1
 ```
 
@@ -39,9 +39,11 @@ for f in Account AccountNotFoundException InsufficientFundsException Ledger Tran
 done
 ```
 
-This guide uses those files. You can use your own finished ledger instead, but the HTTP code below
-needs the same names: `AccountNotFoundException`, `InsufficientFundsException`, `TransferReceipt`
-and the keyed `transfer(key, from, to, amount)`. Tasks 2 and 4 each change `Ledger.java` in one place.
+This guide uses those files, unchanged. They already include two fixes that matter over HTTP:
+`transfer` rejects a missing account id, and the keyed transfer remembers only real attempts.
+Tasks 2 and 4 show why. You can use your own finished ledger instead, but the HTTP code below needs
+the same names (`AccountNotFoundException`, `InsufficientFundsException`, `TransferReceipt` and the
+keyed `transfer(key, from, to, amount)`) and those two behaviours, or the tests will fail.
 
 **Where things go.** The HTTP code goes in `src/main/java/com/amigoscode/ledgerhttp/LedgerApp.java`.
 Tests go in `src/test/java/com/amigoscode/ledgerhttp/`. When a step says "add to the class", paste
@@ -237,8 +239,8 @@ machine. The `post` helper takes an `idempotencyKey`; it stays `null` until Task
 ```
 
 ```
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.154 s -- in com.amigoscode.ledgerhttp.LedgerAppEndToEndTest
-[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.518 s -- in com.amigoscode.ledgerhttp.LedgerAppTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.534 s -- in com.amigoscode.ledgerhttp.LedgerAppEndToEndTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.472 s -- in com.amigoscode.ledgerhttp.LedgerAppTest
 [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
 ```
 
@@ -327,26 +329,7 @@ Why three different codes:
 
 A 422 can succeed later, after a deposit. A 400 never will. A client needs to know the difference.
 
-### Step 2: a hole in the ledger
-
-Send a transfer with no `from` and the ledger's `fromId.equals(toId)` throws a
-`NullPointerException`: a 500. The fix belongs in the ledger, next to the other input rules, not in
-the handler. In `Ledger.java`, add the two `requireId` lines at the top of
-`transfer(String fromId, String toId, BigDecimal amount)`:
-
-```java
-    public void transfer(String fromId, String toId, BigDecimal amount) {
-        requirePositive(amount);
-        requireId(fromId);
-        requireId(toId);
-        if (fromId.equals(toId)) {
-            throw new IllegalArgumentException("cannot transfer to the same account");
-        }
-```
-
-(`requireId` is the private helper `open` already uses.)
-
-### Step 3: the tests
+### Step 2: the tests
 
 In `LedgerAppEndToEndTest.java`, add this test **above** `duplicateAccountIs400AndUnknownIs404`:
 
@@ -384,14 +367,28 @@ makes sure the keyed route gives the same 400.
 ```
 
 ```
-[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.763 s -- in com.amigoscode.ledgerhttp.LedgerAppEndToEndTest
-[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.272 s -- in com.amigoscode.ledgerhttp.LedgerAppTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.532 s -- in com.amigoscode.ledgerhttp.LedgerAppEndToEndTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.453 s -- in com.amigoscode.ledgerhttp.LedgerAppTest
 [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
 ```
 
 ### Break it on purpose
 
-Delete the two `requireId` lines you added to `Ledger.transfer` and run the tests:
+What if a client leaves out `from`? Nothing in the handler checks it, and nothing should: the
+ledger does, next to its other input rules. The ledger you copied starts `transfer` like this:
+
+```java
+    public void transfer(String fromId, String toId, BigDecimal amount) {
+        requirePositive(amount);
+        requireId(fromId);
+        requireId(toId);
+        if (fromId.equals(toId)) {
+            throw new IllegalArgumentException("cannot transfer to the same account");
+        }
+```
+
+(`requireId` is the private helper `open` uses too.) See what those two lines are worth: delete
+them and run the tests.
 
 ```
 [ERROR] Failures: 
@@ -649,8 +646,8 @@ How it works:
 ```
 
 ```
-[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.013 s -- in com.amigoscode.ledgerhttp.LedgerAppEndToEndTest
-[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.862 s -- in com.amigoscode.ledgerhttp.LedgerAppHandlerTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.544 s -- in com.amigoscode.ledgerhttp.LedgerAppEndToEndTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.562 s -- in com.amigoscode.ledgerhttp.LedgerAppHandlerTest
 [INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0
 ```
 
@@ -759,20 +756,8 @@ In `LedgerApp.java`, replace the `transfer` method with:
 No key (or a blank one): the plain transfer, as before. With a key: the keyed transfer. A failed
 receipt is a 422 with the reason that was remembered.
 
-### Step 2: remember only what was really attempted
-
-The keyed transfer you copied from `solutions/ledger` turns **every** failure into a receipt:
-
-```java
-            } catch (InsufficientFundsException | AccountNotFoundException | IllegalArgumentException e) {
-```
-
-Over HTTP that is a bug. With a key, a transfer to an unknown account would come back as **422**,
-not 404, and an amount of `-1` as 422, not 400. The same request gets a different status
-depending on a header. Worse, the 422 is remembered for ever, for a request that never moved money.
-
-In `Ledger.java`, replace the keyed `transfer` method, comment included, with this version. Only
-the `catch` line and the last paragraph of the comment are new:
+Read the keyed transfer in the `Ledger.java` you copied. Nothing to change, but one line matters
+for this task:
 
 ```java
     /**
@@ -799,12 +784,15 @@ the `catch` line and the last paragraph of the comment are new:
     }
 ```
 
-A bad request now throws exactly as it does without a key, and the exception mappings from Task 1
-give it the same 404 or 400. `computeIfAbsent` stores nothing when its function throws, so a retry
-after the client fixes its mistake really runs. This is what Stripe does too: a request that fails
-validation is not saved against its key.
+Look at the `catch`: it catches **only** `InsufficientFundsException`. That is the one failure that
+is a real attempt: the request was fine and the ledger said no. A bad request (unknown account,
+`-1`, A to A) is not caught, so it throws exactly as it does without a key, and the exception
+mappings from Task 1 give it the same 404 or 400. `computeIfAbsent` stores nothing when its
+function throws, so a retry after the client fixes its mistake really runs. This is what Stripe
+does too: a request that fails validation is not saved against its key. You will see below what
+happens when the `catch` is wider.
 
-### Step 3: the end-to-end tests
+### Step 2: the end-to-end tests
 
 In `LedgerAppEndToEndTest.java`, add these three below `duplicateAccountIs400AndUnknownIs404`:
 
@@ -859,7 +847,7 @@ sends A **50.00**, so A has 60.00: enough. Only a remembered answer can still sa
 less, say 0.01, A would still be short and the replay would fail for the plain reason, with or
 without a key. The test would pass even if idempotency did not exist.
 
-### Step 4: the handler tests
+### Step 3: the handler tests
 
 In `LedgerAppHandlerTest.java`, add these three below `malformedBodyIs400AndNeverReachesTheLedger`:
 
@@ -901,8 +889,8 @@ In `LedgerAppHandlerTest.java`, add these three below `malformedBodyIs400AndNeve
 ```
 
 ```
-[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.257 s -- in com.amigoscode.ledgerhttp.LedgerAppEndToEndTest
-[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.607 s -- in com.amigoscode.ledgerhttp.LedgerAppHandlerTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.622 s -- in com.amigoscode.ledgerhttp.LedgerAppEndToEndTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.624 s -- in com.amigoscode.ledgerhttp.LedgerAppHandlerTest
 [INFO] Tests run: 19, Failures: 0, Errors: 0, Skipped: 0
 ```
 
@@ -910,7 +898,12 @@ In `LedgerAppHandlerTest.java`, add these three below `malformedBodyIs400AndNeve
 
 ### Break it on purpose
 
-**Remember every failure again.** Put the old `catch` line back in `Ledger.java`:
+**Remember every failure.** An earlier version of `solutions/ledger` turned every failure into a
+receipt. In `Ledger.java`, widen the `catch` to what it had:
+
+```java
+            } catch (InsufficientFundsException | AccountNotFoundException | IllegalArgumentException e) {
+```
 
 ```
 [ERROR] Failures: 
@@ -923,7 +916,10 @@ expected: 400
 [ERROR] Tests run: 19, Failures: 2, Errors: 0, Skipped: 0
 ```
 
-The unknown account came back as 422. Put `catch (InsufficientFundsException e)` back.
+With a key, the unknown account came back as **422**, not 404, and the missing `from` as 422, not
+400. The same request got a different status depending on a header. Worse, that 422 would be
+remembered for ever, for a request that never moved money. Put `catch (InsufficientFundsException e)`
+back.
 
 **No idempotency at all.** In the keyed `transfer`, change
 `receipts.computeIfAbsent(idempotencyKey, key -> {` to
@@ -959,12 +955,15 @@ curl -s -w ' %{http_code}\n' -X POST localhost:7070/transfers -H 'Content-Type: 
 ```
 
 ```
-{"idempotencyKey":"req-1","status":"ok"} 200
-{"idempotencyKey":"req-1","status":"ok"} 200
+{"status":"ok","idempotencyKey":"req-1"} 200
+{"status":"ok","idempotencyKey":"req-1"} 200
 {"id":"A","balance":"70.00"} 200
-{"error":"insufficient funds in A","idempotencyKey":"req-2"} 422
+{"idempotencyKey":"req-2","error":"insufficient funds in A"} 422
 {"error":"no such account: Z"} 404
 ```
+
+(The order of the keys inside each JSON body can change from run to run: `Map.of` does not keep
+an order. The values are what matter.)
 
 Two requests, one debit: A has 70.00. The failure keeps its 422, and the unknown account keeps its
 404.
