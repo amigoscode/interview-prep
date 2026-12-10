@@ -44,6 +44,7 @@ class LedgerTest {
             assertThatThrownBy(() -> ledger.open("A", BigDecimal.TEN))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("A");
+            assertThat(ledger.balance("A")).isEqualByComparingTo("100.00"); // the first account is kept
         }
 
         @Test
@@ -51,6 +52,17 @@ class LedgerTest {
             assertThatThrownBy(() -> ledger.balance("X")).isInstanceOf(AccountNotFoundException.class);
             assertThatThrownBy(() -> ledger.deposit("X", BigDecimal.ONE)).isInstanceOf(AccountNotFoundException.class);
             assertThatThrownBy(() -> ledger.withdraw("X", BigDecimal.ONE)).isInstanceOf(AccountNotFoundException.class);
+        }
+
+        @Test
+        void nullOrBlankInputsAreRejected() {
+            assertThatThrownBy(() -> ledger.open(null, BigDecimal.ONE)).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> ledger.open(" ", BigDecimal.ONE)).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> ledger.open("N", null)).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> ledger.balance(null)).isInstanceOf(AccountNotFoundException.class);
+            assertThatThrownBy(() -> ledger.deposit("A", null)).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> ledger.withdraw("A", null)).isInstanceOf(IllegalArgumentException.class);
+            assertThat(ledger.balance("A")).isEqualByComparingTo("100.00");
         }
 
         @Test
@@ -110,6 +122,23 @@ class LedgerTest {
             assertThatThrownBy(() -> ledger.transfer("X", "B", BigDecimal.ONE)).isInstanceOf(AccountNotFoundException.class);
             assertThatThrownBy(() -> ledger.transfer("A", "X", BigDecimal.ONE)).isInstanceOf(AccountNotFoundException.class);
             assertThat(ledger.balance("A")).isEqualByComparingTo("100.00");
+            assertThat(ledger.balance("B")).isEqualByComparingTo("50.00");
+        }
+
+        @Test
+        void transferOfTheWholeBalanceIsAllowed() {
+            ledger.transfer("A", "B", new BigDecimal("100.00"));
+            assertThat(ledger.balance("A")).isEqualByComparingTo("0");
+            assertThat(ledger.balance("B")).isEqualByComparingTo("150.00");
+        }
+
+        @Test
+        void missingAccountIdOrAmountIsRejectedBeforeAnythingChanges() {
+            assertThatThrownBy(() -> ledger.transfer(null, "B", BigDecimal.ONE)).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> ledger.transfer("A", " ", BigDecimal.ONE)).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> ledger.transfer("A", "B", null)).isInstanceOf(IllegalArgumentException.class);
+            assertThat(ledger.balance("A")).isEqualByComparingTo("100.00");
+            assertThat(ledger.balance("B")).isEqualByComparingTo("50.00");
         }
 
         @Test

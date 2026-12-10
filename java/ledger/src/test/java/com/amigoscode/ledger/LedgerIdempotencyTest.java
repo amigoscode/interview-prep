@@ -12,6 +12,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Story 4, the idempotency-key extension. */
 class LedgerIdempotencyTest {
@@ -47,6 +48,33 @@ class LedgerIdempotencyTest {
         assertThat(ledger.balance("B")).isEqualByComparingTo("0");
     }
 
+    /**
+     * Only a real attempt is remembered. An unknown account is a bad request: it throws exactly
+     * as it does without a key, and nothing is stored, so the same key works once the request is
+     * fixed (here: once the account exists).
+     */
+    @Test
+    void aBadRequestThrowsAndIsNotRemembered() {
+        assertThatThrownBy(() -> ledger.transfer("req-4", "A", "C", new BigDecimal("30.00")))
+            .isInstanceOf(AccountNotFoundException.class);
+        assertThatThrownBy(() -> ledger.transfer("req-4", "A", "B", BigDecimal.ZERO))
+            .isInstanceOf(IllegalArgumentException.class);
+
+        ledger.open("C", BigDecimal.ZERO);
+        TransferReceipt retry = ledger.transfer("req-4", "A", "C", new BigDecimal("30.00"));
+
+        assertThat(retry.succeeded()).isTrue();
+        assertThat(ledger.balance("A")).isEqualByComparingTo("70.00");
+        assertThat(ledger.balance("C")).isEqualByComparingTo("30.00");
+    }
+
+    @Test
+    void aMissingOrBlankKeyIsRejected() {
+        assertThatThrownBy(() -> ledger.transfer(null, "A", "B", BigDecimal.ONE)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ledger.transfer(" ", "A", "B", BigDecimal.ONE)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(ledger.balance("A")).isEqualByComparingTo("100.00");
+    }
+
     @Test
     void racingReplaysStillMoveMoneyOnce() throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(8);
@@ -64,5 +92,32 @@ class LedgerIdempotencyTest {
 
         assertThat(ledger.balance("A")).isEqualByComparingTo("90.00");
         assertThat(ledger.balance("B")).isEqualByComparingTo("10.00");
+    }
+
+    /**
+     * The race above has a small window and one try can miss it. Fifty keys, each sent by eight
+     * threads at once, give a "get, then transfer, then put" version fifty chances to move money
+     * twice. computeIfAbsent never does.
+     */
+    @Test
+    void fiftyKeysEachRacedByEightThreadsMoveMoneyOncePerKey() throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(8);
+        for (int k = 0; k < 50; k++) {
+            String key = "race-" + k;
+            CountDownLatch start = new CountDownLatch(1);
+            List<Future<TransferReceipt>> results = new ArrayList<>();
+            for (int i = 0; i < 8; i++) {
+                results.add(pool.submit(() -> {
+                    start.await();
+                    return ledger.transfer(key, "A", "B", BigDecimal.ONE);
+                }));
+            }
+            start.countDown();
+            for (Future<TransferReceipt> r : results) assertThat(r.get().succeeded()).isTrue();
+        }
+        pool.shutdown();
+
+        assertThat(ledger.balance("A")).isEqualByComparingTo("50.00");
+        assertThat(ledger.balance("B")).isEqualByComparingTo("50.00");
     }
 }
