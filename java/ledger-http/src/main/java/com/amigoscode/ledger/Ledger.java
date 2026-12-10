@@ -59,6 +59,8 @@ public final class Ledger {
 
     public void transfer(String fromId, String toId, BigDecimal amount) {
         requirePositive(amount);
+        requireId(fromId);
+        requireId(toId);
         if (fromId.equals(toId)) {
             throw new IllegalArgumentException("cannot transfer to the same account");
         }
@@ -91,6 +93,11 @@ public final class Ledger {
      * the outcome; every later call with the same key returns that outcome without touching
      * balances. computeIfAbsent makes "check the key, then transfer" a single atomic step, so
      * two replays racing each other still move money once.
+     *
+     * <p>Only a transfer that was really attempted is remembered: success, or not enough money.
+     * A bad request (bad amount, same account, unknown account) throws as it does without a
+     * key, so the caller gets the same error either way, and computeIfAbsent stores nothing
+     * when its function throws.
      */
     public TransferReceipt transfer(String idempotencyKey, String fromId, String toId, BigDecimal amount) {
         requireId(idempotencyKey);
@@ -98,7 +105,7 @@ public final class Ledger {
             try {
                 transfer(fromId, toId, amount);
                 return TransferReceipt.success(key);
-            } catch (InsufficientFundsException | AccountNotFoundException | IllegalArgumentException e) {
+            } catch (InsufficientFundsException e) {
                 return TransferReceipt.failure(key, e.getMessage());
             }
         });

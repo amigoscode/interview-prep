@@ -4,6 +4,7 @@ import com.amigoscode.ledger.AccountNotFoundException;
 import com.amigoscode.ledger.InsufficientFundsException;
 import com.amigoscode.ledger.Ledger;
 import com.amigoscode.ledger.TransferReceipt;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
@@ -36,6 +37,9 @@ public final class LedgerApp {
         app.exception(InsufficientFundsException.class, (e, ctx) -> error(ctx, HttpStatus.UNPROCESSABLE_CONTENT, e));
         app.exception(IllegalArgumentException.class, (e, ctx) -> error(ctx, HttpStatus.BAD_REQUEST, e));
         app.exception(NumberFormatException.class, (e, ctx) -> error(ctx, HttpStatus.BAD_REQUEST, e));
+        // Not JSON, or the wrong shape: the client's fault, so 400, not a 500 with a stack trace.
+        app.exception(JsonProcessingException.class,
+            (e, ctx) -> ctx.status(HttpStatus.BAD_REQUEST).json(Map.of("error", "malformed request body")));
         return app;
     }
 

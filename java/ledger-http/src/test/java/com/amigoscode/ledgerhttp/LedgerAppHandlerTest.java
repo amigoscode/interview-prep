@@ -3,6 +3,7 @@ package com.amigoscode.ledgerhttp;
 import com.amigoscode.ledger.AccountNotFoundException;
 import com.amigoscode.ledger.InsufficientFundsException;
 import com.amigoscode.ledger.Ledger;
+import com.amigoscode.ledger.TransferReceipt;
 import io.javalin.Javalin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,6 +23,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -57,6 +59,13 @@ class LedgerAppHandlerTest {
     }
 
     @Test
+    void moneyIsAPlainStringNeverScientificNotation() throws Exception {
+        when(ledger.balance("A")).thenReturn(new BigDecimal("1E+3"));
+
+        assertThat(get("/accounts/A").body()).contains("\"balance\":\"1000\"");
+    }
+
+    @Test
     void unknownAccountIs404() throws Exception {
         when(ledger.balance("nope")).thenThrow(new AccountNotFoundException("nope"));
 
@@ -79,6 +88,16 @@ class LedgerAppHandlerTest {
 
         assertThat(res.statusCode()).isEqualTo(200);
         verify(ledger).transfer("A", "B", new BigDecimal("30.00"));
+    }
+
+    @Test
+    void transferToUnknownAccountIs404() throws Exception {
+        doThrow(new AccountNotFoundException("Z")).when(ledger).transfer(eq("A"), eq("Z"), any());
+
+        HttpResponse<String> res = post("/transfers", "{\"from\":\"A\",\"to\":\"Z\",\"amount\":\"1\"}");
+
+        assertThat(res.statusCode()).isEqualTo(404);
+        assertThat(res.body()).contains("no such account: Z");
     }
 
     @Test
@@ -105,14 +124,54 @@ class LedgerAppHandlerTest {
         assertThat(post("/transfers", "{\"from\":\"A\",\"to\":\"B\",\"amount\":\"-1\"}").statusCode()).isEqualTo(400);
     }
 
+    @Test
+    void malformedBodyIs400AndNeverReachesTheLedger() throws Exception {
+        assertThat(post("/transfers", "not json").statusCode()).isEqualTo(400);
+        assertThat(post("/transfers", "{\"from\":\"A\",\"to\":\"B\",\"amount\":{}}").statusCode()).isEqualTo(400);
+        assertThat(post("/accounts", "").statusCode()).isEqualTo(400);
+        verifyNoInteractions(ledger);
+    }
+
+    @Test
+    void idempotencyKeyGoesToTheKeyedTransfer() throws Exception {
+        when(ledger.transfer("req-1", "A", "B", new BigDecimal("30.00"))).thenReturn(new TransferReceipt("req-1", true, null));
+
+        HttpResponse<String> res = post("/transfers", "{\"from\":\"A\",\"to\":\"B\",\"amount\":\"30.00\"}", "req-1");
+
+        assertThat(res.statusCode()).isEqualTo(200);
+        assertThat(res.body()).contains("\"idempotencyKey\":\"req-1\"");
+    }
+
+    @Test
+    void aRememberedFailureIs422WithItsReason() throws Exception {
+        when(ledger.transfer("req-2", "A", "B", new BigDecimal("999")))
+            .thenReturn(new TransferReceipt("req-2", false, "insufficient funds in A"));
+
+        HttpResponse<String> res = post("/transfers", "{\"from\":\"A\",\"to\":\"B\",\"amount\":\"999\"}", "req-2");
+
+        assertThat(res.statusCode()).isEqualTo(422);
+        assertThat(res.body()).contains("insufficient funds in A");
+    }
+
+    @Test
+    void aBlankKeyMeansNoKey() throws Exception {
+        assertThat(post("/transfers", "{\"from\":\"A\",\"to\":\"B\",\"amount\":\"30.00\"}", " ").statusCode()).isEqualTo(200);
+        verify(ledger).transfer("A", "B", new BigDecimal("30.00"));
+    }
+
     private HttpResponse<String> get(String path) throws Exception {
         return http.send(HttpRequest.newBuilder(uri(path)).GET().build(), HttpResponse.BodyHandlers.ofString());
     }
 
     private HttpResponse<String> post(String path, String json) throws Exception {
-        return http.send(HttpRequest.newBuilder(uri(path))
-            .header("Content-Type", "application/json")
-            .POST(HttpRequest.BodyPublishers.ofString(json)).build(), HttpResponse.BodyHandlers.ofString());
+        return post(path, json, null);
+    }
+
+    private HttpResponse<String> post(String path, String json, String idempotencyKey) throws Exception {
+        HttpRequest.Builder b = HttpRequest.newBuilder(uri(path)).header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(json));
+        if (idempotencyKey != null) b.header("Idempotency-Key", idempotencyKey);
+        return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     private URI uri(String path) {

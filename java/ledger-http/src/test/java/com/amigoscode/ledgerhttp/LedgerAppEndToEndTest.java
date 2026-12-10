@@ -67,9 +67,35 @@ class LedgerAppEndToEndTest {
 
         String body = "{\"from\":\"A\",\"to\":\"B\",\"amount\":\"30.00\"}";
         assertThat(post("/transfers", body, "req-7").statusCode()).isEqualTo(422);
-        post("/accounts", "{\"id\":\"C\",\"openingBalance\":\"0\"}", null);
-        post("/transfers", "{\"from\":\"C\",\"to\":\"A\",\"amount\":\"0.01\"}", null);
+        // A now has 60.00, enough for the transfer, so only the remembered answer can still say 422.
+        post("/accounts", "{\"id\":\"C\",\"openingBalance\":\"50.00\"}", null);
+        assertThat(post("/transfers", "{\"from\":\"C\",\"to\":\"A\",\"amount\":\"50.00\"}", null).statusCode()).isEqualTo(200);
         assertThat(post("/transfers", body, "req-7").statusCode()).isEqualTo(422); // still the first answer
+
+        assertThat(get("/accounts/A").body()).contains("\"balance\":\"60.00\"");
+        assertThat(get("/accounts/B").body()).contains("\"balance\":\"0\"");
+    }
+
+    @Test
+    void aKeyedTransferKeepsTheStatusCodesAndRemembersOnlyRealAttempts() throws Exception {
+        post("/accounts", "{\"id\":\"A\",\"openingBalance\":\"100.00\"}", null);
+
+        String body = "{\"from\":\"A\",\"to\":\"Z\",\"amount\":\"30.00\"}";
+        assertThat(post("/transfers", body, "req-9").statusCode()).isEqualTo(404); // same as without a key
+        assertThat(post("/transfers", "{\"from\":\"A\",\"to\":\"Z\",\"amount\":\"-1\"}", "req-10").statusCode()).isEqualTo(400);
+
+        // Nothing was attempted, so nothing was remembered: once Z exists, the retry goes through.
+        post("/accounts", "{\"id\":\"Z\",\"openingBalance\":\"0\"}", null);
+        assertThat(post("/transfers", body, "req-9").statusCode()).isEqualTo(200);
+        assertThat(get("/accounts/Z").body()).contains("\"balance\":\"30.00\"");
+    }
+
+    @Test
+    void aMissingAccountIdIs400NotA500() throws Exception {
+        post("/accounts", "{\"id\":\"A\",\"openingBalance\":\"100.00\"}", null);
+
+        assertThat(post("/transfers", "{\"to\":\"A\",\"amount\":\"1\"}", null).statusCode()).isEqualTo(400);
+        assertThat(post("/transfers", "{\"from\":\"A\",\"amount\":\"1\"}", "req-11").statusCode()).isEqualTo(400);
     }
 
     private HttpResponse<String> get(String path) throws Exception {
