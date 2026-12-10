@@ -19,6 +19,21 @@ five; in the real round expect one or two of them.
 - JDK 21+
 - `./mvnw test`. The first real test is `@Disabled("story 1: remove this line to begin")`.
 
+## Check Your Work
+
+`checks/` holds the official checks: the worked solution's own tests, one folder per drill. They
+stay out of `./mvnw test` so they don't give the answers away. Write your own tests first, then:
+
+```bash
+./mvnw test -Dcheck=count-words   # the checks for Task 1
+./mvnw test -Dcheck=all           # every check
+```
+
+The folders are `count-words` (Task 1), `find-and-replace-pattern` (Task 2),
+`ocr-damaged-compare` (Task 3), `valid-word-abbreviation` (Task 4) and `palindrome` (Task 5, both
+versions). The checks call only the methods already in `StringDrills`. The few details the tasks
+leave open are listed under "What the checks expect" in [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md).
+
 ## How the Interview Runs
 
 One user story at a time. Open [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md), cover everything

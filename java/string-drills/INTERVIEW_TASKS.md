@@ -3,6 +3,11 @@
 Sequential user stories, one at a time. Budget **45 minutes** for all five. Short on time? The
 interviewer picks three, and Task 4 is a good substitute for Task 3.
 
+Done with a task? `./mvnw test -Dcheck=count-words` runs the official checks for Task 1: the
+worked solution's tests, kept in `checks/`. The other folders are `find-and-replace-pattern`,
+`ocr-damaged-compare`, `valid-word-abbreviation` and `palindrome`; `-Dcheck=all` runs them all.
+Write your own tests first; the checks are there to catch what yours missed.
+
 ---
 
 ## Task 1: Count the Words (8 min) (reported at Delivery Hero, 2021 and 2022)
@@ -113,6 +118,23 @@ streams and lambdas, and compare the two.*
   mismatch before reading the whole string
 
 ---
+
+## What the checks expect
+
+The checks hold you to the acceptance criteria above, plus these details the tasks leave open:
+
+- **Every task:** a `null` argument throws `NullPointerException`. The one exception is
+  `countWords(null)`, which is 0.
+- **Task 1** (`count-words`): a word is the hint's definition, a run of non-whitespace characters
+  with at least one letter or digit. So `"don't"` is one word and `"... !!! ?"` has none.
+- **Task 2** (`find-and-replace-pattern`): duplicate words are kept, the empty pattern matches the
+  empty word, and the result is a new list (clearing the input afterwards does not change it).
+- **Task 3** (`ocr-damaged-compare`): letters compare case-sensitively, and a count of `0` means no
+  unknowns (`"A0B"` could equal `"AB"`). Counts near a billion must answer within 1 second.
+- **Task 4** (`valid-word-abbreviation`): `""` is a valid abbreviation of `""`. A 20-digit count
+  must answer `false` within 1 second, without overflowing.
+- **Task 5** (`palindrome`): both versions get the same inputs, including a 2-million-character
+  string that must finish within 2 seconds.
 
 ## Questions to Ask Afterwards
 
