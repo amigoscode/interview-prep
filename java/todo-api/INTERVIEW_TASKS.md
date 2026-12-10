@@ -2,6 +2,45 @@
 
 Tasks are organized by difficulty. Pick **1-2 tasks** matching the candidate's level. Let them explore the codebase for **~10 minutes** before starting.
 
+Done with a task? `./mvnw test -Dcheck=1` (or `2`, `3`, ... `14`, `all`) runs the official checks for
+it: the worked solution's tests, kept in `checks/`. Write your own tests first; the checks are there
+to catch what yours missed. Tasks 6 and 12 are about writing tests, so they have no checks.
+
+### What the checks expect
+
+Where a task leaves room, the checks accept every reasonable answer. Where they had to pick, this is
+what they expect:
+
+- **All tasks.** The checks call the endpoints over HTTP and restore `data.sql` before each check, so
+  keep the seed data where it is. `GET /api/todos` may return a JSON array or a page with the todos
+  in `content`. An error is any `4xx` or `5xx` status; an exception you don't handle counts as `500`.
+- **Tasks 1, 2, 5.** `GET /api/todos/{id}`, `PUT /api/todos/{id}`, `PATCH /api/todos/{id}/complete`.
+  An unknown id must give an error; any error status passes (Task 9 makes it a `404`).
+- **Task 2.** The body is a todo. `title`, `description`, `priority` and `dueDate` are updated;
+  `id`, `completed`, `createdAt` and `user` in the body are ignored. The change shows in
+  `GET /api/todos`.
+- **Task 3.** Only the `400` status is checked here. The messages are checked in Task 9.
+- **Task 4.** `DELETE /api/users/1` returns a `2xx`. Afterwards no todo belongs to user 1: deleting
+  the todos and reassigning them both pass.
+- **Task 7.** Query parameters `completed`, `priority`, `userId` and `search`. `search` matches the
+  title only, ignoring case. Filters combine with AND.
+- **Task 8.** Spring Data's page JSON: the todos in `content`, and `totalElements`, `totalPages` and
+  `number` (the current page) either at the top level (`Page`) or under `page` (`PagedModel`).
+  Pages are in id order. With no parameters, all 12 todos come back (Spring's default page size is 20).
+- **Task 9.** Every error body is JSON with `status` (the same as the HTTP status), a non-empty
+  `message` and a `timestamp`, the example from the task. `GET /api/todos/999` is a `404`. A body
+  that fails validation is a `400` whose body names the fields (`title`, `priority`). Malformed JSON
+  is a `400` in the same shape.
+- **Task 10.** `CommentController` has a field of a class named `CommentService` and no repository
+  field. As before, `GET /api/comments/todo/999` returns `200` and `[]`.
+- **Task 11.** `Todo.priority` is an enum. `"priority": "BANANA"` is a `400` and nothing is saved.
+- **Task 13.** `GET /api/todos` runs at most 2 SQL statements, counted by Hibernate, with 12 todos
+  and with 18. The comments in the response are lazy-loaded too, so they count.
+- **Task 14.** `GET /api/todos/overdue`: incomplete, due before today. `GET /api/todos/upcoming?days=N`:
+  incomplete, due in the next N days, default 3. Todos without a due date are in neither. The checks
+  move some due dates with SQL (`todos.due_date`), and none lands on today or exactly on day N:
+  whether those count is your call.
+
 ---
 
 ## Junior Level (15-20 min each)

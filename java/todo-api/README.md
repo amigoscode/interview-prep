@@ -42,6 +42,28 @@ Available at **http://localhost:8080/h2-console**
 - Username: `sa`
 - Password: *(empty)*
 
+## Check Your Work
+
+`checks/` holds the official checks: the worked solution's own tests, one folder per task. They
+stay out of `./mvnw test` so they don't give the answers away. Write your own tests first, then:
+
+```bash
+./mvnw test -Dcheck=1      # the checks for Task 1
+./mvnw test -Dcheck=all    # every check
+```
+
+Tasks 1 to 5, 7 to 11, 13 and 14 have checks. Tasks 6 and 12 ask you to write tests, so they have
+none. The checks call your API over HTTP (through MockMvc) and reset the seed data before each one.
+What they expect beyond the acceptance criteria is listed under "What the checks expect" in
+[`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md).
+
+## Solution
+
+`git checkout solutions/todo-api` then `./mvnw test`. `SOLUTION.md` there explains the choices and
+answers the discussion parts.
+
+Reset to the skeleton: `git checkout main -- java/todo-api`.
+
 ## Domain
 
 ### User (fully working CRUD — reference code)
