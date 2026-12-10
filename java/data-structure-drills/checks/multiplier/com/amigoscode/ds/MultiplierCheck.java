@@ -1,6 +1,7 @@
 package com.amigoscode.ds;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -19,6 +20,7 @@ class MultiplierCheck {
     }
 
     @ParameterizedTest(name = "{0} x {1} = {2}")
+    @Timeout(value = 10, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     @CsvSource({
             "0, 0, 0",
             "0, 123, 0",
@@ -42,6 +44,7 @@ class MultiplierCheck {
     }
 
     @ParameterizedTest(name = "{0} x {1} overflows")
+    @Timeout(value = 10, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     @CsvSource({
             "2147483647, 2",
             "65536, 32768",
@@ -63,6 +66,7 @@ class MultiplierCheck {
     }
 
     @Test
+    @Timeout(value = 10, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     void agreesWithMathMultiplyExactOnRandomInputs() {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         for (int i = 0; i < 10_000; i++) {

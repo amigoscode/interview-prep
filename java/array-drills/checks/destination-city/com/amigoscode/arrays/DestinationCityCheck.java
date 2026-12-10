@@ -3,6 +3,7 @@ package com.amigoscode.arrays;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -70,6 +71,7 @@ class DestinationCityCheck {
 
         @ParameterizedTest
         @MethodSource("com.amigoscode.arrays.DestinationCityCheck#implementations")
+        @Timeout(value = 10, threadMode = Timeout.ThreadMode.SEPARATE_THREAD) // a nested O(n^2) loop takes far longer
         void longShuffledPath(Function<List<Leg>, String> destination) {
             List<Leg> legs = new ArrayList<>(IntStream.range(0, 100_000)
                     .mapToObj(i -> leg("c" + i, "c" + (i + 1)))

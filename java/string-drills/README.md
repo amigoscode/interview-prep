@@ -34,6 +34,9 @@ The folders are `count-words` (Task 1), `find-and-replace-pattern` (Task 2),
 versions). The checks call only the methods already in `StringDrills`. The few details the tasks
 leave open are listed under "What the checks expect" in [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md).
 
+A check that runs longer than 10 seconds fails, so an endless loop or a deadlock shows up as a
+failure instead of a build that never ends.
+
 ## How the Interview Runs
 
 One user story at a time. Open [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md), cover everything

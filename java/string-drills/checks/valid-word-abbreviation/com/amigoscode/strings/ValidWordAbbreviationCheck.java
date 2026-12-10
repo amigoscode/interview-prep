@@ -73,7 +73,7 @@ class ValidWordAbbreviationCheck {
     }
 
     @Test
-    @Timeout(1)
+    @Timeout(value = 1, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     void hugeCountsDoNotOverflowOrLoop() {
         assertThat(isValidAbbreviation(WORD, "99999999999999999999")).isFalse();
         assertThat(isValidAbbreviation(WORD, "s4294967306n")).isFalse(); // 2^32 + 10 would wrap an int to 10

@@ -138,6 +138,13 @@
             <configuration>
               <includes><include>**/*Check.java</include></includes>
               <failIfNoTests>true</failIfNoTests>
+              <!-- A check that runs 10 seconds fails instead of hanging the build (an endless loop) -->
+              <properties>
+                <configurationParameters>
+                  junit.jupiter.execution.timeout.default = 10 s
+                  junit.jupiter.execution.timeout.thread.mode.default = SEPARATE_THREAD
+                </configurationParameters>
+              </properties>
             </configuration>
           </plugin>
         </plugins>

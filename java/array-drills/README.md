@@ -36,6 +36,9 @@ stretch goals are checked too, in their own group, so they fail until you build 
 details the tasks leave open are listed under "What the checks expect" in
 [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md).
 
+A check that runs longer than 10 seconds fails, so an endless loop or a deadlock shows up as a
+failure instead of a build that never ends.
+
 ## How the Interview Runs
 
 One user story at a time. Open [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md), cover everything

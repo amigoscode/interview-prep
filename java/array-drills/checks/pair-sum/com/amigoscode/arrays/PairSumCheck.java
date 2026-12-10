@@ -2,6 +2,7 @@ package com.amigoscode.arrays;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 import java.util.List;
 
@@ -100,6 +101,7 @@ class PairSumCheck {
         }
 
         @Test
+        @Timeout(value = 10, threadMode = Timeout.ThreadMode.SEPARATE_THREAD) // counting the pairs one by one takes far longer
         void countIsALongBecauseEqualElementsGiveNSquaredOverTwoPairs() {
             int[] zeros = new int[100_000];
             assertThat(countPairs(zeros, 0)).isEqualTo(100_000L * 99_999 / 2);

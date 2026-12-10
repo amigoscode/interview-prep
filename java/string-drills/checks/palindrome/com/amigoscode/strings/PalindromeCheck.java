@@ -45,7 +45,7 @@ class PalindromeCheck {
     }
 
     @Test
-    @Timeout(2)
+    @Timeout(value = 2, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     void longInput() {
         String half = "Ab1, ".repeat(200_000);
         String text = half + new StringBuilder(half).reverse();

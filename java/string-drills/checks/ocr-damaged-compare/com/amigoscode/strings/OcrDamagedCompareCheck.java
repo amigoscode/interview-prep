@@ -88,7 +88,7 @@ class OcrDamagedCompareCheck {
     }
 
     @Test
-    @Timeout(1)
+    @Timeout(value = 1, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     void hugeCountsAreNeverExpanded() {
         assertThat(couldBeEqual("x999999999", "x999999998y")).isTrue();
         assertThat(couldBeEqual("x1000000000", "x999999999")).isFalse();

@@ -2,6 +2,7 @@ package com.amigoscode.ds;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -124,6 +125,9 @@ class LruCacheCheck {
     class Stretch_ThreadSafety {
 
         @Test
+        // A cache that is not thread-safe can corrupt its list into a cycle and spin forever. The
+        // separate thread lets the check fail after 10 seconds instead of hanging the build.
+        @Timeout(value = 10, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
         void manyThreadsNeverCorruptTheListOrExceedCapacity() throws Exception {
             int capacity = 50;
             LruCache<Integer, Integer> cache = new LruCache<>(capacity);
