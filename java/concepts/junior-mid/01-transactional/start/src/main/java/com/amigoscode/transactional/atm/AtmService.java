@@ -5,6 +5,7 @@ import com.amigoscode.transactional.account.AccountRepository;
 import com.amigoscode.transactional.audit.AuditService;
 import com.amigoscode.transactional.trace.TransactionTrace;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Cash withdrawals. Every attempt is written to the audit log first, then the money is taken. */
@@ -19,7 +20,7 @@ public class AtmService {
         this.audit = audit;
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void withdraw(long accountId, long amount) {
         TransactionTrace.record("AtmService.withdraw");
         audit.record("ATM_WITHDRAWAL_ATTEMPT", "account " + accountId + ", amount " + amount);

@@ -24,6 +24,7 @@ public class AccountService {
     }
 
     // TODO Task 8: rename returns normally, and the new name never reaches the database. No error anywhere.
+    @Transactional
     public void rename(long accountId, String newOwner) {
         TransactionTrace.record("AccountService.rename");
         Account account = accounts.require(accountId);
