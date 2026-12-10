@@ -148,9 +148,18 @@ class OrderApiTest {
         @Test
         void listingWithoutCustomerIdOrWithBadPagingIs400() throws Exception {
             mvc.perform(get("/orders")).andExpect(status().isBadRequest());
+            mvc.perform(get("/orders").param("customerId", " ")).andExpect(status().isBadRequest());
             mvc.perform(get("/orders").param("customerId", "c").param("page", "-1")).andExpect(status().isBadRequest());
             mvc.perform(get("/orders").param("customerId", "c").param("size", "0")).andExpect(status().isBadRequest());
             mvc.perform(get("/orders").param("customerId", "c").param("size", "101")).andExpect(status().isBadRequest());
+        }
+
+        @Test
+        void pagingBoundariesAreAccepted() throws Exception {
+            mvc.perform(get("/orders").param("customerId", "c").param("page", "0").param("size", "1"))
+                    .andExpect(status().isOk());
+            mvc.perform(get("/orders").param("customerId", "c").param("size", "100"))
+                    .andExpect(status().isOk());
         }
 
         @Test
@@ -232,6 +241,13 @@ class OrderApiTest {
         }
 
         @Test
+        void missingPriceAndNullItemsAreErrorsNotZeros() throws Exception {
+            expectInvalid(orderWithItems(newCustomer(), """
+                    [ { "name": "Pizza", "quantity": 1 } ]"""), "items[0].priceCents");
+            expectInvalid(orderWithItems(newCustomer(), "[ null ]"), "items[0]");
+        }
+
+        @Test
         void boundaryQuantitiesAreAccepted() throws Exception {
             create(orderWithItems(newCustomer(), """
                     [ { "name": "Pizza", "quantity": 1, "priceCents": 900 },
@@ -247,6 +263,40 @@ class OrderApiTest {
         }
 
         @Test
+        void priceHasACeilingSoTheTotalCannotOverflow() throws Exception {
+            // Without the ceiling, this one overflows in Math.multiplyExact and the client gets a 500.
+            expectInvalid(orderWithItems(newCustomer(), """
+                    [ { "name": "Gold", "quantity": 2, "priceCents": 9223372036854775807 } ]"""), "items[0].priceCents");
+            expectInvalid(orderWithItems(newCustomer(), """
+                    [ { "name": "Caviar", "quantity": 1, "priceCents": 1000001 } ]"""), "items[0].priceCents");
+            create(orderWithItems(newCustomer(), """
+                    [ { "name": "Caviar", "quantity": 50, "priceCents": 1000000 } ]"""));
+        }
+
+        @Test
+        void fractionsAreRejectedNotRoundedDown() throws Exception {
+            for (String item : List.of(
+                    "{ \"name\": \"Pizza\", \"quantity\": 1.5, \"priceCents\": 900 }",
+                    "{ \"name\": \"Pizza\", \"quantity\": 1, \"priceCents\": 9.99 }")) {
+                mvc.perform(post("/orders").contentType(MediaType.APPLICATION_JSON)
+                                .content(orderWithItems(newCustomer(), "[" + item + "]")))
+                        .andExpect(status().isBadRequest())
+                        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+            }
+        }
+
+        @Test
+        void everyInvalidFieldIsNamedInOneResponse() throws Exception {
+            mvc.perform(post("/orders").contentType(MediaType.APPLICATION_JSON).content(orderWithItems(" ", """
+                            [ { "name": "", "quantity": 0, "priceCents": 0 } ]""")))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors.customerId").isNotEmpty())
+                    .andExpect(jsonPath("$.errors['items[0].name']").isNotEmpty())
+                    .andExpect(jsonPath("$.errors['items[0].quantity']").isNotEmpty())
+                    .andExpect(jsonPath("$.errors['items[0].priceCents']").isNotEmpty());
+        }
+
+        @Test
         void namesAndIdsMustNotBeBlank() throws Exception {
             expectInvalid(orderWithItems(" ", """
                     [ { "name": "Pizza", "quantity": 1, "priceCents": 900 } ]"""), "customerId");
@@ -254,6 +304,9 @@ class OrderApiTest {
                     [ { "name": "", "quantity": 1, "priceCents": 900 } ]"""), "items[0].name");
             expectInvalid("""
                     { "customerId": "c", "items": [ { "name": "Pizza", "quantity": 1, "priceCents": 900 } ] }
+                    """, "restaurantId");
+            expectInvalid("""
+                    { "customerId": "c", "restaurantId": " ", "items": [ { "name": "Pizza", "quantity": 1, "priceCents": 900 } ] }
                     """, "restaurantId");
         }
 
@@ -263,6 +316,12 @@ class OrderApiTest {
             mvc.perform(put("/orders/{id}", id).contentType(MediaType.APPLICATION_JSON).content("{ \"items\": [] }"))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errors.items").isNotEmpty());
+            mvc.perform(put("/orders/{id}", id).contentType(MediaType.APPLICATION_JSON).content("""
+                            { "items": [ { "name": "Calzone", "quantity": 0, "priceCents": 1100 } ] }
+                            """))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors['items[0].quantity']").isNotEmpty());
+            mvc.perform(get("/orders/{id}", id)).andExpect(jsonPath("$.totalCents").value(2150));
         }
 
         @Test

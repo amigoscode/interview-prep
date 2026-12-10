@@ -113,6 +113,12 @@ class IdempotencyApiTest {
     }
 
     @Test
+    void keysOfOneAnd255CharactersAreAccepted() throws Exception {
+        assertThat(send("k", order(newCustomer())).getStatus()).isEqualTo(201);
+        assertThat(send("k".repeat(255), order(newCustomer())).getStatus()).isEqualTo(201);
+    }
+
+    @Test
     @Timeout(value = 20, unit = TimeUnit.SECONDS)
     void simultaneousRequestsWithTheSameKeyCreateExactlyOneOrder() throws Exception {
         String customer = newCustomer();

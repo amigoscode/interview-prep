@@ -67,6 +67,9 @@ class RateLimiterTest {
         limiter.tryAcquire("alice");
         clock.advance(Duration.ofSeconds(-5));
         assertThat(limiter.tryAcquire("alice").allowed()).isFalse();
+        // Back to where it was: no real time has passed, so there is still nothing to take.
+        clock.advance(Duration.ofSeconds(5));
+        assertThat(limiter.tryAcquire("alice").allowed()).isFalse();
     }
 
     @Test
@@ -86,22 +89,30 @@ class RateLimiterTest {
     @Test
     @Timeout(value = 20, unit = TimeUnit.SECONDS)
     void exactlyCapacityRequestsSucceedUnderContention() throws Exception {
-        RateLimiter limiter = new RateLimiter(50, 1.0, clock); // the clock is not moving
+        RateLimiter limiter = new RateLimiter(10_000, 1.0, clock); // the clock is not moving
+        int threads = 8;
+        int callsPerThread = 5_000;
 
-        ExecutorService pool = Executors.newFixedThreadPool(8);
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
         CountDownLatch start = new CountDownLatch(1);
-        List<Future<Boolean>> results = new ArrayList<>();
-        for (int i = 0; i < 1_000; i++) {
+        List<Future<Integer>> results = new ArrayList<>();
+        for (int t = 0; t < threads; t++) {
             results.add(pool.submit(() -> {
                 start.await();
-                return limiter.tryAcquire("alice").allowed();
+                int allowed = 0;
+                for (int i = 0; i < callsPerThread; i++) {
+                    if (limiter.tryAcquire("alice").allowed()) allowed++;
+                }
+                return allowed;
             }));
         }
         start.countDown();
-        long allowed = 0;
-        for (Future<Boolean> r : results) if (r.get()) allowed++;
+        int allowed = 0;
+        for (Future<Integer> r : results) allowed += r.get();
         pool.shutdown();
 
-        assertThat(allowed).isEqualTo(50);
+        // 40,000 calls for 10,000 tokens. Without synchronized, two threads can both take the same
+        // token (tokens -= 1 is a read and a write), and more than 10,000 get through.
+        assertThat(allowed).isEqualTo(10_000);
     }
 }

@@ -55,6 +55,19 @@ class OrderServiceTest {
     }
 
     @Test
+    void ordersPlacedAtTheSameInstantAreListedInIdOrder() {
+        // The clock does not move, so all five share one createdAt. The id breaks the tie: every
+        // call lists them in the same order, so page 2 never repeats an order from page 1.
+        List<UUID> ids = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            ids.add(service.place(request("alice", 1)).id());
+        }
+        assertThat(service.listForCustomer("alice", 0, 5).orders())
+                .extracting(Order::id)
+                .containsExactlyElementsOf(ids.stream().sorted().toList());
+    }
+
+    @Test
     void idempotentPlacementReplaysAndRejectsADifferentBody() {
         Placement first = service.place(request("alice", 1), "k1");
         Placement retry = service.place(request("alice", 1), "k1");

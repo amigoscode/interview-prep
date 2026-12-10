@@ -1,6 +1,10 @@
 spring:
   application:
     name: order-api
+  jackson:
+    deserialization:
+      # "quantity": 1.5 or "priceCents": 9.99 is a 400, not silently cut down to 1 or 9.
+      accept-float-as-int: false
 
 server:
   port: 8080
