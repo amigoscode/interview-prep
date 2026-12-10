@@ -11,6 +11,11 @@ Stuck, or short on time? The same task number in [`TASKS_GUIDED.md`](TASKS_GUIDE
 code, the tests, the expected output and the explanation, step by step. Guided, the four tasks and
 the questions take about two hours.
 
+Done with a task? `./mvnw test -Dcheck=1` (or `2`, `3`, `4`, `all`) runs the official checks for it:
+the worked solution's tests, kept in `checks/`. Write your own tests first; the checks are there to
+catch what yours missed. They expect the exceptions listed in
+[What the checks expect](#what-the-checks-expect), at the end of this file.
+
 ---
 
 ## Task 1: Accounts (8 min)
@@ -131,3 +136,35 @@ Pick one:
 - The deadlock is the trap. If they lock in caller order and the test hangs, let them find it.
 - Rejection feedback in real reports was specific: a deadlock left in, "vague" database answers,
   and not knowing terms (DDD, CQRS, "buckets" for HashMap). Probe those three.
+
+## What the checks expect
+
+The checks only call the methods in the skeleton's `Ledger`, plus the keyed transfer for Task 4.
+These are the names and exception types they expect, all in `com.amigoscode.ledger`.
+
+**Task 1**
+- `AccountNotFoundException` and `InsufficientFundsException`, both unchecked (extend
+  `RuntimeException`).
+- An unknown id throws `AccountNotFoundException` from `balance`, `deposit` and `withdraw`.
+  `balance(null)` throws it too.
+- Bad input throws `IllegalArgumentException`: a duplicate id (the message names the id), a null
+  or blank id in `open`, a null or negative opening balance, a null, zero or negative amount.
+- Withdrawing more than the balance throws `InsufficientFundsException`.
+
+**Task 2**
+- `transfer` throws `IllegalArgumentException` for the same account twice, a null or blank id, or
+  a null, zero or negative amount; `AccountNotFoundException` for an unknown account; and
+  `InsufficientFundsException` when the sender has too little.
+
+**Task 3**
+- Nothing new. A transfer or withdrawal that finds too little money throws
+  `InsufficientFundsException`, as before. The solution also has a test that unrelated accounts
+  are not serialised. It holds account A's lock from the test, so it needs to know how your
+  `Ledger` stores its locks. It is not a check: write that test yourself.
+
+**Task 4** (the idempotency key extension only; skip `-Dcheck=4` and `all` if you picked another)
+- `public TransferReceipt transfer(String idempotencyKey, String fromId, String toId, BigDecimal amount)`.
+- `TransferReceipt` has `boolean succeeded()`, and a replay returns a receipt equal to the first
+  one (a `record` gives you that).
+- Not enough money returns a receipt with `succeeded()` false; it does not throw. A bad request
+  throws exactly as it does without a key. A null or blank key throws `IllegalArgumentException`.

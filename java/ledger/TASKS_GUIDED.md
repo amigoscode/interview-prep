@@ -384,6 +384,21 @@ expected: 0
 100.00 minus 100.00 is `0.00`: value zero, scale 2. `BigDecimal.ZERO` is `0`, scale 0. Same value,
 not `equals`. Put `isEqualByComparingTo("0")` back.
 
+### Check it
+
+The official checks for this task are the worked solution's own tests, kept in `checks/1`. They
+only run when you ask for them:
+
+```bash
+./mvnw test -Dcheck=1
+```
+
+```
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.353 s -- in com.amigoscode.ledger.Task1AccountsCheck
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
 ### What to take away
 
 - Check the input, find the account, then change it. In that order, so a rejected call changes
@@ -525,6 +540,18 @@ expected: 100.00
 A transfer to an unknown account took 1.00 from A and then threw. The money is gone: debited from
 A, credited to nobody. In a database, a transaction would roll this back. In memory there is no
 rollback, so "check everything first" is the only protection. Put the line back.
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=2
+```
+
+```
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.241 s -- in com.amigoscode.ledger.Task2TransferCheck
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### What to take away
 
@@ -1123,6 +1150,22 @@ say out loud:
  */
 ```
 
+### Check it
+
+```bash
+./mvnw test -Dcheck=3
+```
+
+```
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.379 s -- in com.amigoscode.ledger.Task3ManyThreadsCheck
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
+Four checks, not five. The check folder leaves out the test from Step 5: it takes account A's lock
+through `find`, which only works if the test knows how your `Ledger` stores its locks. Your own
+`LedgerConcurrencyTest` keeps it.
+
 ### What to take away
 
 - One lock per account, not per ledger.
@@ -1438,6 +1481,18 @@ transaction as the transfer; or into Redis with a TTL (for example 24 hours). Th
 - **Result type instead of exceptions.** `sealed interface TransferResult permits Success,
   InsufficientFunds, AccountNotFound`, each a `record`, and the caller uses a `switch` with
   pattern matching; the compiler checks that every case is handled.
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=4
+```
+
+```
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.252 s -- in com.amigoscode.ledger.Task4IdempotencyKeyCheck
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### What to take away
 

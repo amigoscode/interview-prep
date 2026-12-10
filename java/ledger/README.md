@@ -42,6 +42,20 @@ begin")`. Removing that line is how you start.
 In IntelliJ: File, Open, pick `pom.xml`, then Ctrl+Shift+F10 on any test class. Turn off Copilot
 and any AI assistant: the interview forbids them and you want to rehearse the way you will play.
 
+## Check Your Work
+
+`checks/` holds the official checks: the worked solution's own tests, one folder per task. They
+stay out of `./mvnw test` so they don't give the answers away. Write your own tests first, then:
+
+```bash
+./mvnw test -Dcheck=1      # the checks for Task 1 (2, 3 and 4 for the others)
+./mvnw test -Dcheck=all    # every check
+```
+
+The checks call the five methods already in the skeleton's `Ledger`, and expect the exception
+types listed under "What the checks expect" in [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md). The
+Task 4 checks cover the idempotency key extension only.
+
 ## How the Interview Runs
 
 The interviewer pastes **one user story at a time** into the chat. You finish it, with tests, say
