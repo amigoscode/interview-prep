@@ -2,6 +2,10 @@
 
 Sequential user stories, one at a time. Budget **45 minutes**.
 
+Stuck, or short on time? The same task number in [`TASKS_GUIDED.md`](TASKS_GUIDED.md) gives you the
+code, the tests, the expected output and the explanation, step by step. Guided, the five tasks take
+about two hours.
+
 Every event is an `OrderEvent(eventId, orderId, sequence, state, occurredAt, order)`, where
 `order` is the header (`restaurantId`, `zoneId`, `placedAt`, `promisedBy`) that every event
 carries.
@@ -18,8 +22,10 @@ are rejected. `stateOf(orderId)` returns the current state.*
 - The happy path reaches DELIVERED; an unknown order has no state (`Optional.empty()`)
 - CANCELLED works from RECEIVED and from ACCEPTED, and is rejected from PICKED_UP
 - Nothing leaves DELIVERED or CANCELLED; no state goes backwards or to itself
+- The legal moves are exactly the five arrows above: test the whole table, not a few pairs
 - A rejected event changes nothing
-- Null event, blank ids, a sequence below 1 and a promise before the placement are rejected
+- Null event, blank ids (event, order, restaurant, zone), a sequence below 1 and a promise before
+  the placement are rejected; a promise exactly at the placement time is allowed
 
 **Hints:**
 - Put the rules on the enum (`next()`, `canTransitionTo`) so the table of legal moves is in one
@@ -40,7 +46,8 @@ are rejected. `stateOf(orderId)` returns the current state.*
 
 **Acceptance Criteria:**
 - The same `eventId` again is ignored and returns `Duplicate`, however many times and however late
-  it arrives; state does not change
+  it arrives, and whatever the first delivery returned (applied, stale or rejected); state does not
+  change
 - A sequence not newer than the current one is ignored and returns `Stale`
 - A gap (PICKED_UP, sequence 3, arrives before ACCEPTED, sequence 2): decide buffer or
   accept-the-latest, document it, test it
@@ -66,10 +73,12 @@ orders are not DELIVERED or CANCELLED and are past their promised time as of `cl
 `lateDeliveriesInLast(Duration)` counts orders DELIVERED late within the last N minutes.*
 
 **Acceptance Criteria:**
-- Exactly at the promised time is not late; one millisecond after is
+- Exactly at the promised time is not late; one millisecond after is. The same holds for a late
+  delivery: delivered exactly at the promised time is on time
 - Delivered and cancelled orders are never late; zones with no late orders are left out
 - The window is `(now - window, now]` and uses the delivery event's `occurredAt`, so a consumer
-  that is behind still counts the delivery at the time it happened
+  that is behind still counts the delivery at the time it happened, and a delivery stamped after
+  `now` (a producer clock running ahead) is not counted yet
 - A zero, negative or null window is rejected
 
 **Hints:**
@@ -90,8 +99,10 @@ the last N delivered orders.*
 **Acceptance Criteria:**
 - Each order counts once for its restaurant, whatever the number of events it has
 - Orders placed an hour ago or more drop out; ties are broken by restaurant id
+- Eviction goes by `placedAt`, not by arrival: an older order that arrives after a newer one still
+  drops out on time
 - Average over the last N only; empty when nothing is delivered; a redelivered DELIVERED or a
-  cancelled order does not skew it
+  cancelled order does not skew it (a DELIVERED after CANCELLED is `Rejected` and not averaged)
 
 **Hints:**
 - A min-heap on `placedAt` finds what to evict even when events arrive out of order; a map holds
@@ -109,8 +120,13 @@ consistent and every duplicate is still ignored exactly once.*
 **Acceptance Criteria:**
 - 2,000 orders, every event delivered twice, shuffled, applied by 8 threads behind a start latch:
   exactly one of each pair takes effect, the other is `Duplicate`
+- The threads must really collide. Run it twice: once with each order's deliveries together in the
+  stream (shuffled among themselves), so the threads meet on one order and removing the per-order
+  lock fails the test; once with all orders shuffled together, so they meet in the restaurant
+  counts and the delivery ring and removing those locks fails it
 - Every order ends in its last state; every order is counted once in the top restaurants; every
-  delivery is counted once in the average
+  delivery is counted once in the average (give the deliveries different durations, or a double
+  count cannot show)
 - 8 threads racing the first event of a new order create it once
 
 **Hints:**

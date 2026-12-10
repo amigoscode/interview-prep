@@ -6,7 +6,14 @@ state machine, the realities of a message stream (duplicates, out-of-order deliv
 windows over time with an injected `Clock`, and correctness under many consumer threads. Delivery
 Hero's own engineering writing says tests must cover duplicated and out-of-order messages, and a
 2026 bar-raiser round was described as "a simple stream-processing style problem, data
-continuously coming in". Time box: **45 minutes**.
+continuously coming in".
+
+Two ways to work through it:
+
+- **Challenge:** [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md). The stories and acceptance criteria
+  only; you design the code and the tests. Time box: **45 minutes**, as in the interview.
+- **Guided:** [`TASKS_GUIDED.md`](TASKS_GUIDED.md). The same five tasks, step by step: the code,
+  the tests, the output you should see and why. About two hours.
 
 ## Tech Stack
 
