@@ -4,6 +4,13 @@ This is a **code review and refactoring** challenge. The candidate reviews exist
 
 Pick **1-2 tasks** matching the candidate's level. Let them explore the codebase for **~10 minutes** before starting.
 
+Done with a task? `./mvnw test -Dcheck=1` (or `2` to `8`, `10`, `12`, or `all`) runs the official
+checks for it: the worked solution's tests, kept in `checks/`. Tasks 9 and 11 have none (Task 9 asks
+you to write tests, Task 11 is design). Write your own tests first; the checks are there to catch what
+yours missed. They test behaviour through HTTP, MongoDB and Kafka, not how you arrange your classes,
+so any clean refactor passes. Docker must be running. See [What the checks expect](#what-the-checks-expect) at the
+end.
+
 ---
 
 ## Junior Level (15-20 min each)
@@ -274,3 +281,48 @@ Pick **1-2 tasks** matching the candidate's level. Let them explore the codebase
 - Use the existing `Event.java` as a base or create domain-specific event classes
 - Consider event schema: what fields should `OrderPlacedEvent` contain?
 - Docker Compose must be running for Kafka to work
+
+---
+
+## What the checks expect
+
+The checks start your whole app (`DeliveryFoodSystemApplication`, kept in `com.foodtakeway`) on a
+random port. They give it its own MongoDB (Testcontainers) and an in-memory Kafka, through
+`spring.data.mongodb.uri` and `spring.kafka.bootstrap-servers`: keep reading those two properties.
+Every check class gets a fresh app. `longRunningOrderProcess()` still sleeps 10 seconds, so the
+checks that wait for processing take a while (they wait up to 90 seconds per order). Beyond the
+acceptance criteria, they expect:
+
+- **Task 1:** every `@Document` class under `com.foodtakeway`, and the class named `OrderRequest`
+  wherever it lives, has only `private` instance fields, each with a public getter: `getX()`, `isX()`
+  or `x()` (Lombok and records count). Each `@Document` class has a field annotated with Spring Data's
+  `@Id` (or `@MongoId`). `POST /order` still answers `2xx`.
+- **Task 2:** no `System.out`, `System.err` or `printStackTrace()` in `src/main/java/com/foodtakeway`
+  (comments don't count), and at least one `@Slf4j` or `LoggerFactory.getLogger(` there.
+- **Task 3:** `POST /order` answers `400` for a missing, `null` or blank `userEmail`, a missing, zero
+  or negative `amount`, `{}`, malformed JSON and a non-number `amount`. The body of each `400` for an
+  invalid field contains that field's name (`userEmail`, `amount`), whatever its format. A valid order
+  is still `2xx`.
+- **Task 4:** `POST /order` answers `201` with a JSON object holding a non-blank `orderId`, a non-blank
+  `status` and a number `amount`. An order of `42.5` comes back as `42.5`. `GET /order/hello` is a
+  `4xx`.
+- **Task 5:** `OrderRequest` is a public, top-level class or record in its own `OrderRequest.java`,
+  in a package below `com.foodtakeway` (any name, e.g. `com.foodtakeway.dto`), with private fields
+  and getters. `POST /order` still works.
+- **Task 6:** a new endpoint, `GET /order/{orderId}`, answers `200` with the same JSON as the POST
+  (at least `orderId`, `amount`, `status`) and `404` for an unknown id. Some MongoDB collection holds
+  a document containing the order id. A second instance of the app, started on the same MongoDB,
+  returns the order.
+- **Task 7:** uses the `orderId` from Task 4. Twenty orders sent at the same moment get twenty
+  different ids. No `java.util.Random` or `ThreadLocalRandom` in `src/main/java/com/foodtakeway`.
+- **Task 8:** uses Task 4's `orderId` and Task 6's `GET`. Once an order's `status` is `PROCESSED`
+  (any case), its `amount` is the final amount: 150 becomes 135, 100.5 becomes 90.45, 100 and 40 stay
+  as they are (to within 0.001, so rounding to cents is fine). The checks don't change the threshold
+  or the percentage: the property names are your choice.
+- **Task 10:** uses Tasks 4 and 6. After one warm-up order, `POST /order` answers in under a second.
+  The `status` in the POST response and in a `GET` straight after is not `PROCESSED`; within 90
+  seconds the `GET` shows `PROCESSED`, and an order of 150 shows 135.
+- **Task 12:** the checks read every topic, so topic names are yours (topics with `dlt` in the name
+  are ignored). Within 15 seconds of placing an order, a record whose value is a JSON object (not a
+  JSON string) containing the order id appears. Once the order is `PROCESSED`, there are at least two
+  such records: placed and processed.

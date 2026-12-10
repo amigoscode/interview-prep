@@ -49,6 +49,31 @@ The app starts on **http://localhost:8080**.
 ./mvnw clean test
 ```
 
+## Check Your Work
+
+`checks/` holds the official checks: the worked solution's own tests, one folder per task. They
+stay out of `./mvnw test` so they don't give the answers away. Write your own tests first, then:
+
+```bash
+./mvnw test -Dcheck=1      # the checks for Task 1 (2 to 8, 10 and 12 for the others)
+./mvnw test -Dcheck=all    # every check
+```
+
+Docker must be running: the checks start MongoDB with Testcontainers and Kafka in memory, and point
+your app at them. They test what the app does over HTTP, in MongoDB and on Kafka, not how your
+classes are arranged, so any clean refactor passes (Tasks 1, 2 and 5 also read your code: they find
+`OrderRequest` and your `@Document` classes wherever they live). Tasks 9 and 11 have no checks. Task 6
+adds `GET /order/{orderId}`, which the later checks use to read an order back. The full list is
+under "What the checks expect" at the end of [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md).
+
+## Solution
+
+`git checkout solutions/delivery-food-system` then `./mvnw test` (Docker running). `SOLUTION.md`
+there has the ranked review findings, the interpretations and the answers to the discussion
+questions.
+
+Reset to the skeleton: `git checkout main -- java/delivery-food-system`.
+
 ## Domain
 
 A developer created an order processing system where users can place orders, and the system processes them by applying discounts, generating invoices, and dispatching events. When the order is processed, it is marked as processed. If the order value is above 100 EUR, the application applies a 10% discount.
