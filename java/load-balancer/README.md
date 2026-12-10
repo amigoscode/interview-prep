@@ -1,7 +1,15 @@
 # Load Balancer — Live Coding Practice
 
 A classic **first live-coding round** task at fintech companies. Simple on purpose: the marks are
-for clean structure, edge cases, tests and how you talk, not for algorithms. Time box: **30 minutes**.
+for clean structure, edge cases, tests and how you talk, not for algorithms.
+
+Two ways to work through it:
+
+- **Challenge:** [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md). The stories and acceptance criteria
+  only; you design the code and the tests. Time box: **30 minutes**, as in the interview.
+- **Guided:** [`TASKS_GUIDED.md`](TASKS_GUIDED.md). The same five tasks, step by step: the code,
+  the tests, the output you should see and why. About an hour and a half. Then do the challenge
+  against the clock.
 
 Plain Java, no framework, own IDE, JUnit and Mockito: the usual interview setup.
 
