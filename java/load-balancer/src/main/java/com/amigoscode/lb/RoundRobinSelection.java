@@ -10,7 +10,16 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class RoundRobinSelection implements SelectionStrategy {
 
-    private final AtomicInteger next = new AtomicInteger();
+    private final AtomicInteger next;
+
+    public RoundRobinSelection() {
+        this(0);
+    }
+
+    /** Package-private so a test can start next to Integer.MAX_VALUE and watch the wrap. */
+    RoundRobinSelection(int start) {
+        this.next = new AtomicInteger(start);
+    }
 
     @Override
     public String select(List<String> addresses) {

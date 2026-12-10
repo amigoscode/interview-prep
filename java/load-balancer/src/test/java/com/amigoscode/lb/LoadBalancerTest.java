@@ -5,8 +5,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -83,13 +85,24 @@ class LoadBalancerTest {
             for (int i = 0; i < 100; i++) assertThat(lb.get()).isIn(registered);
         }
 
+        /** The one-argument constructor picks at random. */
         @Test
         void randomEventuallyReturnsEveryAddress() {
-            LoadBalancer lb = new LoadBalancer(10, new RandomSelection());
+            LoadBalancer lb = new LoadBalancer(10);
             lb.register("a"); lb.register("b"); lb.register("c");
             Set<String> seen = new HashSet<>();
             for (int i = 0; i < 1_000; i++) seen.add(lb.get());
             assertThat(seen).containsExactlyInAnyOrder("a", "b", "c");
+        }
+
+        /** "Equal probability?" Each of 3 addresses should get about 10,000 of 30,000 calls. */
+        @Test
+        void randomPicksEachAddressAboutEqually() {
+            LoadBalancer lb = new LoadBalancer(10);
+            lb.register("a"); lb.register("b"); lb.register("c");
+            Map<String, Integer> counts = new HashMap<>();
+            for (int i = 0; i < 30_000; i++) counts.merge(lb.get(), 1, Integer::sum);
+            assertThat(counts.values()).allSatisfy(n -> assertThat(n).isBetween(9_000, 11_000));
         }
     }
 
@@ -111,6 +124,28 @@ class LoadBalancerTest {
             lb.get(); // a
             lb.unregister("b");
             assertThat(List.of(lb.get(), lb.get(), lb.get())).containsExactly("c", "a", "c");
+        }
+
+        /** a, b, c also come out of a HashSet in that order. These do not: only a LinkedHashSet passes. */
+        @Test
+        void roundRobinFollowsRegistrationOrderNotHashOrder() {
+            LoadBalancer lb = new LoadBalancer(10, new RoundRobinSelection());
+            lb.register("10.0.0.3"); lb.register("10.0.0.1"); lb.register("10.0.0.2");
+            assertThat(List.of(lb.get(), lb.get(), lb.get()))
+                .containsExactly("10.0.0.3", "10.0.0.1", "10.0.0.2");
+        }
+
+        /** After Integer.MAX_VALUE the counter goes negative. With % instead of floorMod, the index would be -2. */
+        @Test
+        void roundRobinKeepsWorkingWhenTheCounterWraps() {
+            RoundRobinSelection roundRobin = new RoundRobinSelection(Integer.MAX_VALUE - 2);
+            List<String> addresses = List.of("a", "b", "c");
+            for (int i = 0; i < 6; i++) assertThat(roundRobin.select(addresses)).isIn(addresses);
+        }
+
+        @Test
+        void strategyIsRequired() {
+            assertThatThrownBy(() -> new LoadBalancer(10, null)).isInstanceOf(NullPointerException.class);
         }
     }
 }
