@@ -6,7 +6,14 @@ many threads dispatch at once. It tests a classic algorithm (top-K with a bounde
 intervals), a small stateful domain, and correctness under concurrency. Every story is
 **(predicted)**, not reported: it is modelled on Delivery Hero's logistics and dispatch
 engineering, where Glovo's "Jarvis" dispatcher re-optimises each city every ~10 seconds and must
-never publish two conflicting assignments. Time box: **45 minutes**.
+never publish two conflicting assignments.
+
+Two ways to work through it:
+
+- **Challenge:** [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md). The stories and acceptance criteria
+  only; you design the code and the tests. Time box: **45 minutes**, as in the interview.
+- **Guided:** [`TASKS_GUIDED.md`](TASKS_GUIDED.md). The same four tasks, step by step: the code,
+  the tests, the output you should see and why. About 1 hour 45 minutes.
 
 
 ## Tech Stack

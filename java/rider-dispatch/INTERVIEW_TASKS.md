@@ -5,6 +5,10 @@ Sequential user stories, one at a time. Budget **45 minutes**. All four stories 
 dispatcher re-optimises each city every ~10 s and must never publish two conflicting
 assignments), not reported from a real interview.
 
+Stuck, or short on time? The same task number in [`TASKS_GUIDED.md`](TASKS_GUIDED.md) gives you the
+code, the tests, the expected output and the explanation, step by step. Guided, the four tasks take
+about 1 hour 45 minutes.
+
 ---
 
 ## Task 1: Nearest K Riders (12 min) (predicted)
@@ -17,9 +21,12 @@ the K closest AVAILABLE riders, closest first.*
   choice and its trade-off in the code
 - `NearestRiders.find(riders, restaurant, k, isAvailable)` returns at most K riders, closest
   first, skipping riders the predicate rejects
-- Equal distances are ordered by rider id, so the answer is deterministic
-- Fewer available riders than K returns all of them; K = 0 or no riders returns an empty list
-- Negative K, latitudes outside [-90, 90] and longitudes outside [-180, 180] are rejected
+- Equal distances are ordered by rider id, so the answer is deterministic. That holds whatever
+  order the riders come in: the tie-break decides who the heap throws out, not only the final sort
+- Fewer available riders than K returns all of them; K = 0 or no riders returns an empty list;
+  K = `Integer.MAX_VALUE` returns every available rider (the heap grows with what goes in, not with K)
+- Negative K, latitudes outside [-90, 90] and longitudes outside [-180, 180] are rejected; the
+  poles and ±180 are valid
 - O(n log K) time with a bounded max-heap of size K, not a full sort
 
 **Hints:**
@@ -46,7 +53,8 @@ then answer `isOnShift(riderId, time)`. Only on-shift riders count as available 
 **Hints:**
 - Sort by start, then fold each shift into the last merged one while `next.start <= last.end`
 - Store shifts already merged so `isOnShift` never re-merges
-- An overnight shift is two shifts (22:00 to midnight, midnight to 02:00)
+- An overnight shift is two shifts: 22:00 to `LocalTime.MAX`, then 00:00 to 02:00. `LocalTime` has
+  no 24:00, and 22:00 to 00:00 would end before it starts
 
 ---
 
@@ -61,7 +69,10 @@ then answer `isOnShift(riderId, time)`. Only on-shift riders count as available 
   `NoRiderAvailable`, not an exception or `null`
 - `complete` frees the rider, who can take the next order; completing an unknown or already
   completed order returns `false` and frees nobody
-- Assigning the same order id twice is rejected
+- `complete` finds the order by value: an order id that is equal but not the same `String` object
+  (it came from a JSON request or a database row) still frees the rider
+- Assigning an order id that is still assigned is rejected; an order that got `NoRiderAvailable`
+  can be assigned later
 
 ---
 
@@ -76,6 +87,8 @@ completes.*
   950 `NoRiderAvailable`
 - 30 concurrent orders against 50 riders: all 30 assigned, to 30 distinct riders
 - Threads that assign and complete in a loop never see a rider holding two orders
+- The same order sent from 8 threads at once is assigned once: one `Assigned`, the other threads
+  rejected, exactly one rider busy
 - A real concurrency test: `ExecutorService` plus a `CountDownLatch` start gate
 
 **Hints:**
