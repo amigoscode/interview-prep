@@ -2,6 +2,11 @@
 
 Tasks for interviewers to assign during live coding sessions. Pick 1-2 tasks based on the candidate's level.
 
+Done with a task? `./mvnw test -Dcheck=1` (or `2`, `3`, `5` ... `13`, `all`) runs the official checks
+for it: the worked solution's tests, kept in `checks/`. Write your own tests first; the checks are
+there to catch what yours missed. Tasks 4 and 14 have no checks. What the checks call and expect is
+listed at the end of this file.
+
 ---
 
 ## Junior Level (pick 1-2, ~20 min each)
@@ -36,7 +41,7 @@ Tasks for interviewers to assign during live coding sessions. Pick 1-2 tasks bas
 **Hints:**
 - Use `jakarta.validation` annotations: `@NotBlank`, `@Positive`, etc.
 - Add `@Valid` to the controller method parameter
-- Spring Boot's starter-web includes the validation dependency
+- Add `spring-boot-starter-validation` to `pom.xml`: `spring-boot-starter-web` does not include it, and without it the annotations are ignored
 
 **Estimated Time:** 20 min
 
@@ -299,3 +304,55 @@ Tasks for interviewers to assign during live coding sessions. Pick 1-2 tasks bas
 - `show-sql: true` is enabled so candidates can observe queries in the console
 - Encourage candidates to **talk through their approach** before coding
 - For senior candidates, focus on **trade-off discussions** as much as implementation
+
+---
+
+## What the checks expect
+
+The checks call the app over HTTP, so they depend on endpoints and JSON, not on your classes. Where
+a task leaves a choice open, the checks accept every reasonable answer. Where they need something
+the task does not name, it is listed here.
+
+- **Every check** resets the database to `data.sql` first. A list endpoint may return a plain JSON
+  array or a page with `content`.
+- **Task 1:** `GET /api/books/{id}` returns 200 or 404. `BookService.getBookById(Long)` returns the
+  `Book` and throws a `RuntimeException` (any subclass) when the book does not exist.
+- **Task 2:** a rejected book is a 400 whose body names the bad field (`title`, `isbn` or `price`).
+  A missing price is rejected too: it is not greater than 0. Nothing is saved.
+- **Task 3:** `DELETE /api/authors/1` may refuse (409 or 400, with a message that mentions the
+  books, and the author and books kept) or delete/reassign the books (200 or 204). Never a 5xx. An
+  author without books is still deleted with 204.
+- **Task 5:** a blank parameter counts as missing (`?title=&genre=&authorName=` returns every book).
+  Genre must match exactly. `%` and `_` in the input are matched literally, so `?title=%` finds
+  nothing.
+- **Task 6:** the page metadata (`totalElements`, `totalPages`, `number`, `size`) can be at the top
+  level (Spring's `PageImpl`) or under `"page"` (`PagedModel`). Sorting by a field that does not
+  exist (`?sort=nope`) is a 400.
+- **Task 7:** every error body has `timestamp`, `status` (the HTTP status), `message` (not blank)
+  and `path` (the request path). 404 for a missing book or author, and for a review posted to a
+  missing book. 400 for a validation error (the message names the field), malformed JSON and
+  `/api/books/abc`. 404 for an unknown URL, 405 for a wrong method. One check makes
+  `AuthorService.getAllAuthors()` throw and expects a 500. No body may contain a stack trace, an
+  exception class name or the exception's own message.
+- **Task 8:** a `ReviewService` bean. `ReviewController` has a `ReviewService` field and no
+  repository fields. The created review comes back with `id`, `reviewerName`, `content` and
+  `rating`, and no `reviews` inside. A 400 names the bad field. An `id` sent in the request body is
+  ignored: it never overwrites an existing review.
+- **Task 9:** `GET /api/books` items have `id`, `title`, `isbn`, `genre`, `price` and `author`.
+  `POST /api/books` returns 201 with the book, and `DELETE /api/books/{id}` returns 204.
+- **Task 10:** `GET /api/books?size=100` runs the same number of SQL statements with 10 books as
+  with 20, and with 5 authors as with 10 (counted with Hibernate statistics).
+- **Task 11:** uses `GET /api/books/{id}` from Task 1. A repeated `GET /api/books/{id}` or
+  `GET /api/books` runs no SQL. `PUT /api/books/{id}` takes the same body as `POST` and returns 200
+  with the updated book. After a create, update, delete, new review or `PUT /api/authors/{id}`, the
+  next read shows the change.
+- **Task 12:** `GET /api/books/stats` returns
+  `{"topRated": [...], "mostReviewed": [...], "averageRatingByGenre": [...]}`. A book entry has
+  `bookId`, `averageRating` and `reviewCount`; a genre entry has `genre` and `averageRating`. Ties
+  may come in any order. Only one-book genres are checked for their average, so averaging over
+  reviews or over books both pass.
+- **Task 13:** uses `GET /api/books/{id}` from Task 1. `GET/POST /api/categories` and
+  `GET/PUT/DELETE /api/categories/{id}`, with the body `{"name": ..., "description": ...}`. Create is
+  201, delete is 204. `PUT /api/books/{bookId}/categories/{categoryId}` assigns and `DELETE` on the
+  same path removes (any 2xx). An unknown book or category is a 404. A book's JSON lists its
+  categories in `"categories"` (each with a `name`), and a category's JSON has no `books`.

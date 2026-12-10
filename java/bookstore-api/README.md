@@ -111,6 +111,32 @@ curl -X POST http://localhost:8080/api/reviews/book/1 \
   -d '{"reviewerName": "Test User", "content": "Great book!", "rating": 5}'
 ```
 
+## Check Your Work
+
+`checks/` holds the official checks: the worked solution's own tests, one folder per task. They
+stay out of `./mvnw test` so they don't give the answers away. Write your own tests first, then:
+
+```bash
+./mvnw test -Dcheck=1      # the checks for Task 1 (2, 3, 5 ... 13 for the others)
+./mvnw test -Dcheck=all    # every check
+```
+
+Tasks 4 (unit tests) and 14 (pick an option) have no checks. The checks start the app on a random
+port and call it over HTTP, so they work with your own class design. What they expect, task by
+task, is at the end of [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md).
+
+The checks add authors with SQL, not `POST /api/authors`. In the skeleton, once the app has read
+an author from JSON, every `POST /api/books` with `"author": {"id": 1}` fails with a 400
+(`Cannot construct instance of Author`) until you restart it. Try the two sample requests below in
+that order to see it.
+
+## Solution
+
+`git checkout solutions/bookstore-api` then `./mvnw test`. `SOLUTION.md` on that branch explains
+each task, the choices made where a task is open, and the trade-off questions.
+
+Reset to the skeleton: `git checkout main -- java/bookstore-api`.
+
 ## Interview Tasks
 
 See [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md) for the full task list organized by level (Junior / Mid / Senior).
