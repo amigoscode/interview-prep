@@ -2,6 +2,8 @@ package com.amigoscode.orders;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -33,17 +35,33 @@ class OrderTrackerConcurrencyTest {
     static final int ORDERS = 2_000;
     static final int THREADS = 8;
 
-    @Test
+    /**
+     * Where the threads meet. One order at a time: an order's deliveries sit together in the
+     * stream, so the 8 threads work on the same order at once, and a missing per-order lock shows.
+     * All orders shuffled: the threads work on different orders at once and meet in the shared
+     * aggregates (restaurant counts, delivery times), so a missing lock there shows.
+     */
+    enum Layout { ONE_ORDER_AT_A_TIME, ALL_ORDERS_SHUFFLED }
+
+    @ParameterizedTest
+    @EnumSource(Layout.class)
     @Timeout(value = 20, unit = TimeUnit.SECONDS)
-    void stateStaysConsistentAndEachEventTakesEffectExactlyOnce() throws Exception {
+    void stateStaysConsistentAndEachEventTakesEffectExactlyOnce(Layout layout) throws Exception {
         Clock frozen = Clock.fixed(NOW, ZoneOffset.UTC);
         OrderTracker tracker = new OrderTracker(frozen, ORDERS);
 
         List<OrderEvent> events = new ArrayList<>();
-        for (int i = 0; i < ORDERS; i++) events.addAll(lifecycle(i));
-        List<OrderEvent> stream = new ArrayList<>(events);
-        stream.addAll(events);                                   // at-least-once: every event twice
-        Collections.shuffle(stream, new Random(42));             // and in any order
+        List<OrderEvent> stream = new ArrayList<>();
+        Random random = new Random(42);
+        for (int i = 0; i < ORDERS; i++) {
+            List<OrderEvent> lifecycle = lifecycle(i);
+            events.addAll(lifecycle);
+            List<OrderEvent> deliveries = new ArrayList<>(lifecycle);
+            deliveries.addAll(lifecycle);                        // at-least-once: every event twice
+            Collections.shuffle(deliveries, random);             // and in any order
+            stream.addAll(deliveries);
+        }
+        if (layout == Layout.ALL_ORDERS_SHUFFLED) Collections.shuffle(stream, random);
 
         ExecutorService pool = Executors.newFixedThreadPool(THREADS);
         CountDownLatch start = new CountDownLatch(1);
@@ -78,8 +96,15 @@ class OrderTrackerConcurrencyTest {
                 new RestaurantCount("r0", ORDERS / 4), new RestaurantCount("r1", ORDERS / 4),
                 new RestaurantCount("r2", ORDERS / 4), new RestaurantCount("r3", ORDERS / 4));
 
-        // Every delivered order recorded exactly once: all took 25 minutes.
-        assertThat(tracker.averageDeliveryTime()).contains(Duration.ofMinutes(25));
+        // Every delivered order recorded exactly once: the average is the average of the 1,000
+        // deliveries. A delivery recorded twice, or lost, would move it.
+        List<Duration> deliveryTimes = events.stream()
+                .filter(e -> e.state() == DELIVERED)
+                .map(e -> Duration.between(e.order().placedAt(), e.occurredAt()))
+                .toList();
+        Duration sum = deliveryTimes.stream().reduce(Duration.ZERO, Duration::plus);
+        assertThat(deliveryTimes).hasSize(ORDERS / 2);
+        assertThat(tracker.averageDeliveryTime()).contains(sum.dividedBy(deliveryTimes.size()));
         assertThat(tracker.lateOrdersPerZone()).isEmpty();
     }
 
@@ -106,7 +131,10 @@ class OrderTrackerConcurrencyTest {
         assertThat(tracker.topRestaurants(1)).containsExactly(new RestaurantCount("r1", 1));
     }
 
-    /** Even orders are delivered after 25 minutes; odd orders are cancelled after acceptance. */
+    /**
+     * Even orders are delivered after 20 to 30 minutes, so a delivery counted twice moves the
+     * average; odd orders are cancelled after acceptance.
+     */
     private static List<OrderEvent> lifecycle(int i) {
         String orderId = "o" + i;
         Instant placedAt = NOW.minus(Duration.ofMinutes(30));
@@ -116,7 +144,8 @@ class OrderTrackerConcurrencyTest {
                 : List.of(RECEIVED, ACCEPTED, CANCELLED);
         List<OrderEvent> events = new ArrayList<>();
         for (int s = 0; s < states.size(); s++) {
-            Instant at = placedAt.plus(Duration.ofMinutes(s == states.size() - 1 ? 25 : s * 5L));
+            boolean last = s == states.size() - 1;
+            Instant at = placedAt.plus(last ? Duration.ofMinutes(20).plusSeconds(i % 600) : Duration.ofMinutes(s * 5L));
             events.add(new OrderEvent(orderId + "-e" + s, orderId, s + 1, states.get(s), at, details));
         }
         return events;

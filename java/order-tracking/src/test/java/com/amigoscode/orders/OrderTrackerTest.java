@@ -12,8 +12,11 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiPredicate;
 
 import static com.amigoscode.orders.OrderState.ACCEPTED;
 import static com.amigoscode.orders.OrderState.CANCELLED;
@@ -48,6 +51,17 @@ class OrderTrackerTest {
                 new OrderDetails(restaurant, zone, placedAt, placedAt.plus(PROMISE)));
     }
 
+    /** Every pair of states the rule allows, as "FROM->TO". */
+    static List<String> moves(BiPredicate<OrderState, OrderState> rule) {
+        List<String> allowed = new ArrayList<>();
+        for (OrderState from : OrderState.values()) {
+            for (OrderState to : OrderState.values()) {
+                if (rule.test(from, to)) allowed.add(from + "->" + to);
+            }
+        }
+        return allowed;
+    }
+
     @Nested
     class Story1StateMachine {
 
@@ -58,6 +72,14 @@ class OrderTrackerTest {
             assertThat(tracker.apply(event("o1", 3, PICKED_UP))).isEqualTo(new Applied(PICKED_UP));
             assertThat(tracker.apply(event("o1", 4, DELIVERED))).isEqualTo(new Applied(DELIVERED));
             assertThat(tracker.stateOf("o1")).contains(DELIVERED);
+        }
+
+        @Test
+        void theLegalMovesAreExactlyTheFiveArrows() {
+            assertThat(moves(OrderState::canTransitionTo)).containsExactlyInAnyOrder(
+                    "RECEIVED->ACCEPTED", "RECEIVED->CANCELLED",
+                    "ACCEPTED->PICKED_UP", "ACCEPTED->CANCELLED",
+                    "PICKED_UP->DELIVERED");
         }
 
         @Test
@@ -122,10 +144,19 @@ class OrderTrackerTest {
                     .isInstanceOf(IllegalArgumentException.class);
             assertThatThrownBy(() -> new OrderEvent("e1", "o1", 1, null, T0, details))
                     .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new OrderDetails(" ", "z1", T0, T0.plus(PROMISE)))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new OrderDetails("r1", "", T0, T0.plus(PROMISE)))
+                    .isInstanceOf(IllegalArgumentException.class);
             assertThatThrownBy(() -> new OrderDetails("r1", "z1", T0, T0.minusSeconds(1)))
                     .isInstanceOf(IllegalArgumentException.class);
             assertThatThrownBy(() -> new OrderTracker(null)).isInstanceOf(NullPointerException.class);
             assertThatThrownBy(() -> new OrderTracker(clock, 0)).isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void aPromiseAtThePlacementTimeIsAllowed() {
+            assertThat(new OrderDetails("r1", "z1", T0, T0).promisedBy()).isEqualTo(T0);
         }
     }
 
@@ -160,6 +191,15 @@ class OrderTrackerTest {
         }
 
         @Test
+        void redeliveredStaleEventIsADuplicateToo() {
+            OrderEvent lateAccepted = event("o1", 2, ACCEPTED);
+            tracker.apply(event("o1", 1, RECEIVED));
+            tracker.apply(event("o1", 3, PICKED_UP));
+            assertThat(tracker.apply(lateAccepted)).isEqualTo(new Stale(3));
+            assertThat(tracker.apply(lateAccepted)).isEqualTo(new Duplicate());
+        }
+
+        @Test
         void olderSequenceIsIgnoredAsStale() {
             OrderEvent lateAccepted = event("o1", 2, ACCEPTED);
             tracker.apply(event("o1", 1, RECEIVED));
@@ -174,6 +214,14 @@ class OrderTrackerTest {
             tracker.apply(event("o1", 2, ACCEPTED));
             assertThat(tracker.apply(event("o1", 2, CANCELLED))).isEqualTo(new Stale(2));
             assertThat(tracker.stateOf("o1")).contains(ACCEPTED);
+        }
+
+        @Test
+        void reachableMeansOneOrMoreLegalMovesAhead() {
+            assertThat(moves(OrderState::canReach)).containsExactlyInAnyOrder(
+                    "RECEIVED->ACCEPTED", "RECEIVED->PICKED_UP", "RECEIVED->DELIVERED", "RECEIVED->CANCELLED",
+                    "ACCEPTED->PICKED_UP", "ACCEPTED->DELIVERED", "ACCEPTED->CANCELLED",
+                    "PICKED_UP->DELIVERED");
         }
 
         @Test
@@ -272,6 +320,29 @@ class OrderTrackerTest {
         }
 
         @Test
+        void deliveredExactlyAtThePromisedTimeIsNotALateDelivery() {
+            tracker.apply(event("onTheDot", 1, RECEIVED));
+            tracker.apply(event("oneMsLate", 1, RECEIVED));
+            clock.advance(PROMISE);
+            tracker.apply(event("onTheDot", 4, DELIVERED));      // at T0+30, the promised time
+            clock.advance(Duration.ofMillis(1));
+            tracker.apply(event("oneMsLate", 4, DELIVERED));
+            assertThat(tracker.lateDeliveriesInLast(Duration.ofHours(1))).isEqualTo(1);
+        }
+
+        @Test
+        void aDeliveryStampedAfterNowIsNotInTheWindowYet() {
+            tracker.apply(event("o1", 1, RECEIVED));
+            OrderDetails details = new OrderDetails("r1", "berlin-mitte", T0, T0.plus(PROMISE));
+            Instant deliveredAt = T0.plus(Duration.ofMinutes(40));   // the producer's clock is ahead of ours
+            tracker.apply(new OrderEvent("ahead", "o1", 4, DELIVERED, deliveredAt, details));
+            clock.advance(Duration.ofMinutes(39));
+            assertThat(tracker.lateDeliveriesInLast(Duration.ofHours(1))).isZero();
+            clock.advance(Duration.ofMinutes(1));
+            assertThat(tracker.lateDeliveriesInLast(Duration.ofHours(1))).isEqualTo(1);
+        }
+
+        @Test
         void windowUsesTheEventTimeOfTheDelivery() {
             tracker.apply(event("o1", 1, RECEIVED));
             clock.advance(Duration.ofMinutes(40));
@@ -325,6 +396,16 @@ class OrderTrackerTest {
         }
 
         @Test
+        void evictsByPlacedAtEvenWhenOrdersArriveOutOfOrder() {
+            clock.advance(Duration.ofMinutes(30));
+            place("newer", "sushi");                                                       // placed T0+30, arrives first
+            tracker.apply(event("older", 1, RECEIVED, "pizza", "z1", T0));                 // placed T0, arrives second
+            assertThat(tracker.topRestaurants(5)).hasSize(2);
+            clock.advance(Duration.ofMinutes(30));                                         // now T0+60: older is 1h old
+            assertThat(tracker.topRestaurants(5)).containsExactly(new RestaurantCount("sushi", 1));
+        }
+
+        @Test
         void countsEachOrderOnceHoweverManyEventsItHas() {
             place("o1", "pizza");
             tracker.apply(event("o1", 2, ACCEPTED, "pizza", "z1", T0));
@@ -371,6 +452,18 @@ class OrderTrackerTest {
             place("o3", "r1");
             tracker.apply(event("o3", 2, CANCELLED, "r1", "z1", clock.instant()));
             assertThat(tracker.averageDeliveryTime()).contains(Duration.ofMinutes(30));
+        }
+
+        @Test
+        void aDeliveredEventAfterACancelIsRejectedAndNotAveraged() {
+            deliverAfter("o1", Duration.ofMinutes(20));
+            Instant placedAt = clock.instant();
+            tracker.apply(event("o2", 1, RECEIVED, "r1", "z1", placedAt));
+            tracker.apply(event("o2", 2, CANCELLED, "r1", "z1", placedAt));
+            clock.advance(Duration.ofMinutes(60));
+            assertThat(tracker.apply(event("o2", 3, DELIVERED, "r1", "z1", placedAt)))
+                    .isEqualTo(new Rejected(CANCELLED, DELIVERED));
+            assertThat(tracker.averageDeliveryTime()).contains(Duration.ofMinutes(20));
         }
 
         void deliverAfter(String orderId, Duration took) {
