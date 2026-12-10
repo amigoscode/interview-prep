@@ -2,6 +2,10 @@
 
 Sequential user stories, one at a time. Budget **45 minutes**.
 
+Stuck, or short on time? The same task number in [`TASKS_GUIDED.md`](TASKS_GUIDED.md) gives you the
+code, the tests, the expected output and the explanation, step by step. Guided, the five tasks take
+about two hours.
+
 ---
 
 ## Task 1: Create and Read an Order (10 min) (reported at Delivery Hero, 2023)
@@ -37,9 +41,13 @@ change its items or cancel it.*
   `size`, `totalElements` and `totalPages`; a page past the end is empty, not an error
 - `PUT /orders/{id}` replaces the items and recomputes the total
 - Cancel with either `DELETE /orders/{id}` or `POST /orders/{id}/cancel`: choose one and justify it
-- Status codes: `400` for a missing `customerId` or bad paging, `404` for an unknown order, `409`
-  when updating an order that is no longer `CREATED`
+- Paging: `page` from 0, `size` from 1 to 100 (both ends allowed), newest first. Orders created in
+  the same instant still come back in a fixed order (break the tie by id), so pages never overlap
+- Status codes: `400` for a missing or blank `customerId` or bad paging, `404` for an unknown order,
+  `409` when updating an order that is no longer `CREATED`
 - Decide (and say) what cancelling an already cancelled order returns
+- An update racing a cancel never changes a cancelled order. Prove it with two threads and a start
+  gate
 
 **Hints:**
 - A cancelled order still exists (the customer, support and the restaurant need it), which is an
@@ -59,9 +67,12 @@ errors.
 
 **Acceptance Criteria:**
 - `customerId`, `restaurantId` and item `name` are not blank; `items` is not empty
-- `quantity` is 1 to 50 (both ends allowed); `priceCents` is positive; missing numbers are errors,
-  not zeros
-- A `400` body names each invalid field (for example `items[0].quantity`)
+- `quantity` is 1 to 50 (both ends allowed); `priceCents` is positive and at most 1,000,000
+  (10,000.00), so no valid order can overflow the total; missing numbers are errors, not zeros
+- A `null` item in the list is a `400`, not a `500`
+- A fraction where a whole number is expected (`"quantity": 1.5`, `"priceCents": 9.99`) is a `400`,
+  not silently rounded down
+- A `400` body names every invalid field in one response (for example `items[0].quantity`)
 - `404`, `409`, malformed JSON and a non-UUID id are all `ProblemDetail` bodies too
 - The same rules apply to `PUT`
 
@@ -84,6 +95,9 @@ header so a retry never creates a second order.*
 - Same key and same body returns the original order (same `id`). Choose `201` or `200` and justify
 - Same key with a different body returns `422` (or `409`: choose)
 - No key behaves as before; different keys create different orders
+- Keys are scoped to the customer: two customers who pick the same key each get their own order
+- A key is 1 to 255 characters; an empty or longer key is a `400`
+- A replay after the order was cancelled returns the cancelled order, never a new one
 - Two simultaneous requests with the same key create exactly one order. Prove it with a test:
   `ExecutorService` plus a `CountDownLatch` start gate
 
@@ -108,6 +122,8 @@ the same API in production?"
   (rounded up) and a `ProblemDetail` body
 - After waiting, calls succeed again; one customer never uses up another's budget
 - Rejected requests create no order; reads are not limited
+- Under contention, exactly `capacity` calls succeed: many threads on one bucket never share a token
+- A clock that goes backwards (and then forwards again) never creates tokens
 - Tests move an injected `Clock`, never `Thread.sleep`
 
 **Hints:**

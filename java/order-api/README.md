@@ -6,7 +6,14 @@ per-customer rate limiting. Delivery Hero candidates have reported being asked t
 APIs" and "implement a CRUD API" in their live rounds, followed by production questions about
 retries and abusive clients. This exercise covers that whole path: HTTP status codes, a server-side
 computed total, Bean Validation, RFC 9457 `ProblemDetail`, an `Idempotency-Key` that survives
-concurrent retries, and a `Retry-After` header. Time box: **45 minutes**.
+concurrent retries, and a `Retry-After` header.
+
+Two ways to work through it:
+
+- **Challenge:** [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md). The stories and acceptance criteria
+  only; you design the code and the tests. Time box: **45 minutes**, as in the interview.
+- **Guided:** [`TASKS_GUIDED.md`](TASKS_GUIDED.md). The same five tasks, step by step: the code,
+  the tests, the output you should see and why. About two hours.
 
 ## Tech Stack
 
