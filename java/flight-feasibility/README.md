@@ -129,6 +129,30 @@ the endpoint keeps working.
 
 Pick tasks from [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md) according to level.
 
+## Check Your Work
+
+`checks/` holds the official checks: the worked solution's own tests, one folder per task. They
+stay out of `./mvnw test` so they don't give the answers away. Write your own tests first, then:
+
+```bash
+./mvnw test -Dcheck=1      # the checks for Task 1 (2, 3, 4, 5, 6, 8, 9 and 12 for the others)
+./mvnw test -Dcheck=all    # every check
+```
+
+Most checks call the endpoint over HTTP, the way the interviewer would, so the checks for Tasks 2,
+5, 6, 8, 9 and 12 need Task 3 done first. The checks leave the brief's open questions open: no
+flight in them sits on a boundary, so you can read "between 06:00 and 14:00" your own way and still
+pass. Tasks 7, 10, 11 and 13 have no checks, because their answer is your own design.
+[`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md) lists exactly what the checks expect.
+
+## Solution
+
+`git checkout solutions/flight-feasibility` then `./mvnw test`. Read it after your own attempt.
+`SOLUTION.md` on that branch lists every gap in the brief, the reading the solution chose and the
+alternatives, plus model answers to the discussion questions.
+
+Reset to the skeleton: `git checkout main -- java/flight-feasibility`.
+
 ## Notes for Interviewers
 
 The brief is vague in several places on purpose. The strongest signal in this exercise is **whether

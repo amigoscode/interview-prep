@@ -16,6 +16,38 @@ the timezone of the take-off time are all unresolved. Do not resolve them for th
 point is to see whether they notice, ask, and commit to a decision. "I chose X because Y" is a full
 pass; guessing silently is not.
 
+Done with a task? `./mvnw test -Dcheck=1` (or `2`, `3`, `4`, `5`, `6`, `8`, `9`, `12`, `all`) runs
+the official checks for it: the worked solution's tests, kept in `checks/`. Write your own tests
+first; the checks are there to catch what yours missed. Tasks 7, 10, 11 and 13 have no checks.
+
+### What the checks expect
+
+The checks leave the brief's open questions open. No flight in them sits on a boundary, so exactly
+06:00, 14:00, 15:00, 9,000 km or 12,000 km can go either way. This is what they do pin:
+
+- **Task 1** calls two classes in `com.amigoscode.interview.flight`:
+  `record Coordinates(double latitude, double longitude)`, and `HaversineDistanceCalculator` with a
+  public no-argument constructor and `double distanceKm(Coordinates from, Coordinates to)`. Earth
+  radius 6,371 km; results must be within 0.1%.
+- **Every other check except Task 4** only calls `POST /api/flights/feasibility` and reads
+  `feasible` and `feedback`. So it needs Task 3 done, and `FlightFeasibilityApplication` left in
+  `com.amigoscode.interview`. Rename or move anything else.
+- **Exactly 150 passengers** is in the 12,000 km band (Task 2).
+- **One feedback message per broken condition.** A westbound flight that is both too late and too
+  far gets two messages. A flight breaking the range and the long-distance window gets two. A flight
+  breaking everything gets four. Task 3's "two rules, two messages" is checked in Task 5, because it
+  needs a second rule.
+- **"Travelling west"** means by the shortest way round. Barcelona to London is westbound, Tokyo to
+  Los Angeles is not, Los Angeles to Tokyo is, and due south is not (Task 12). Task 6's checks avoid
+  the antimeridian, so the simple longitude test passes them.
+- **Task 8:** every field is required, passengers must be at least 1, latitude within ±90 and
+  longitude within ±180 (the limits themselves are allowed). A bad request is a `400` whose body
+  names each invalid field by its JSON name (`flightNumber`, `departureLatitude`, ...), all at once.
+- **Task 9:** a missing or broken body, `"25:99"` or a wrongly typed value is a `400` with a JSON
+  body and no stack trace. A `text/plain` body is a `415`.
+- **Task 4** reads `src/main/java`: no `System.out.print` or `System.err.print`, and at least one
+  `LoggerFactory.getLogger(` or `@Slf4j`.
+
 ---
 
 ## Junior Level (15-20 min each)
