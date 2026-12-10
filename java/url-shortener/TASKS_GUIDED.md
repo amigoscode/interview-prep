@@ -289,6 +289,21 @@ fails without it. Otherwise you cannot tell a useful line from a useless one.
 
 **Put the host check back** before you go on.
 
+### Check it
+
+The official checks for this task are the worked solution's own tests, kept in `checks/1`. They
+only run when you ask for them:
+
+```bash
+./mvnw test -Dcheck=1
+```
+
+```
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.107 s -- in com.amigoscode.shortener.Task1ShortenAndExpandCheck
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
 ### What to take away
 
 - Agree what "valid" means, write it down, then test each part of the rule.
@@ -403,6 +418,18 @@ expected: "2"
 The URL is still checked after trimming, so it is still accepted. But the untrimmed text becomes
 the map key, so `" https://amigoscode.com "` is a new URL and gets a second code. Whatever you use
 as a key must be the normalised value. **Change it back to `return trimmed;`.**
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=2
+```
+
+```
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.057 s -- in com.amigoscode.shortener.Task2IdempotentCheck
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### Why not `get`, then `put`?
 
@@ -684,6 +711,18 @@ The test fails after 5 seconds instead of hanging your build. That is what
 `threadMode = SEPARATE_THREAD` is for. With the default mode, JUnit interrupts the test thread at
 the timeout, but a busy loop never checks for interrupts, so the build would hang. In a separate
 thread, JUnit stops waiting and reports the timeout. **Change it back to `attempt <= MAX_ATTEMPTS`.**
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=3
+```
+
+```
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.106 s -- in com.amigoscode.shortener.Task3PluggableCodeGenerationCheck
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### Counter or random?
 
@@ -990,6 +1029,18 @@ Here two threads were offered the same code. Both saw it was free and both store
 URL took the first one's code. The URLs in the message will differ on your machine; it failed in
 every run we tried. Before this test was added, this exact bug passed every test. **Put the `putIfAbsent`
 version back**, and run `./mvnw test` once more: 26 tests, all green.
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=4
+```
+
+```
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.186 s -- in com.amigoscode.shortener.Task4ManyThreadsCheck
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### What to take away
 

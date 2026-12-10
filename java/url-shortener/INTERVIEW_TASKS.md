@@ -6,6 +6,10 @@ Stuck, or short on time? The same task number in [`TASKS_GUIDED.md`](TASKS_GUIDE
 code, the tests, the expected output and the explanation, step by step. Guided, the four tasks take
 about an hour and a half.
 
+Done with a task? `./mvnw test -Dcheck=1` (or `2`, `3`, `4`, `all`) runs the official checks for it:
+the worked solution's tests, kept in `checks/`. Write your own tests first; the checks are there to
+catch what yours missed. Tasks 3 and 4 need the names under "What the checks expect" below.
+
 ---
 
 ## Task 1: Shorten and Expand (8 min)
@@ -73,6 +77,27 @@ stay unique either way.*
 - Claim the code in the reverse map inside the same function so it can never lag
 - `computeIfAbsent` gives one code per URL. It does not stop two *different* URLs from claiming the
   same code: that is what `putIfAbsent` on the reverse map is for
+
+---
+
+## What the checks expect
+
+Tasks 1 and 2 use only what the skeleton has: `new UrlShortener()`, `String shorten(String)` and
+`Optional<String> expand(String)`. Bad input throws `IllegalArgumentException`.
+
+Task 3 (and Task 4, which uses the same names) calls these, all in `com.amigoscode.shortener`:
+
+- `CodeGenerator`: an interface with one method, `String next()`. The checks pass lambdas to it.
+- `new UrlShortener(CodeGenerator generator)`. The shortener uses the generator's code as it is.
+- `new Base62CounterGenerator(long start)`: its codes are `encode(start)`, `encode(start + 1)`,
+  and so on. A negative `start` throws `IllegalArgumentException`.
+- `static String encode(long value)` on `Base62CounterGenerator` (package-private is fine). The
+  alphabet is `0-9`, then `a-z`, then `A-Z`, so `61` is `Z` and `100` is `1C`.
+- `new RandomCodeGenerator()`: 8-character codes. `new RandomCodeGenerator(Random random, int length)`:
+  each character is `random.nextInt(62)` into that alphabet. A length below 1 throws
+  `IllegalArgumentException`.
+- When the retries run out, `shorten` throws `IllegalStateException` with a message containing
+  `no free code`.
 
 ---
 
