@@ -1,6 +1,27 @@
 spring:
   application:
     name: flight-feasibility
+  messages:
+    basename: messages
+    # Unknown languages get messages.properties (English), whatever the server's own locale is.
+    fallback-to-system-locale: false
 
 server:
   port: 8080
+
+# The brief's thresholds (Task 11). Change them here and restart; no recompile.
+flight:
+  rules:
+    max-range:
+      passenger-threshold: 150     # 150 passengers or fewer: the small band
+      small-aircraft-km: 12000
+      large-aircraft-km: 8000
+    long-distance:
+      threshold-km: 9000           # applies to flights longer than this
+      earliest-take-off: "06:00"   # inclusive
+      latest-take-off: "14:00"     # inclusive
+    westbound:
+      take-off-before: "15:00"     # exclusive
+      max-distance-km: 3000
+    night-curfew:
+      enabled: false               # Task 10's live rule; off so the API answers the brief as written
