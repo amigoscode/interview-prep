@@ -15,6 +15,28 @@ String[] findRegisteredEvents(String participantId)
 position, or `-1` for failure. `findRegisteredEvents` includes only confirmed registrations, never
 waitlisted entries.
 
+Done with a task? `./mvnw test -Dcheck=1` (or `2`, `3`, `4`, `all`) runs the official checks for it:
+the worked solution's tests, kept in `checks/`. Write your own tests first; the checks are there to
+catch what yours missed.
+
+### What the checks expect
+
+The checks use only the four methods above. Beyond the acceptance criteria, they expect:
+
+- Email domains are case-insensitive: `ALICE@GMAIL.COM` is a Gmail address, so it fails
+  `business_email`.
+- A malformed email includes `null`, blank, no `@`, nothing before or after the `@`, two `@`, or
+  whitespace anywhere.
+- A cancelled participant is no longer in the event, so they may register again as a new arrival.
+- Task 4 sorts with `String`'s natural order (`compareTo`): `"Zeta"` comes before `"alpha"`, and
+  `"event-10"` before `"event-2"`.
+- `findRegisteredEvents` returns a fresh array each time; changing it does not change the system.
+
+The checks leave these open, so choose and say why: `null` requirements, spaces around
+requirement tokens, the case of `skill_level` values and of the participant's skill level,
+stricter email rules (`alice@localhost`, doubled dots), personal providers beyond the four named,
+two different `skill_level` requirements on one event, and ids with spaces around them.
+
 ---
 
 ## Task 1: Events and Valid Registration (10 min)
