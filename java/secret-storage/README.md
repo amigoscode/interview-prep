@@ -64,6 +64,22 @@ curl -u admin:<password> http://localhost:8080
 - **Username:** `admin`
 - **Password:** *(check the source code)*
 
+## Check Your Work
+
+`checks/` holds the official checks: the worked solution's own tests, one folder per task. They
+stay out of `./mvnw test` so they don't give the answers away. Write your own tests first, then:
+
+```bash
+./mvnw test -Dcheck=2      # the checks for Task 2 (3, 4, 5 and 6 for the others)
+./mvnw test -Dcheck=all    # every check
+```
+
+Tasks 1 and 7 to 12 have no checks: they are command-line work, Docker or discussion. The checks
+start the app and send real HTTP requests. They bring their own test hash, so they need no `.env`.
+They follow the worked solution: a bcrypt hash in `app.admin.password-hash`, read from
+`ADMIN_PASSWORD_HASH`, checked by Spring Security. The full list, task by task, is under "What the
+checks expect" in [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md).
+
 ---
 
 ## The Assessment

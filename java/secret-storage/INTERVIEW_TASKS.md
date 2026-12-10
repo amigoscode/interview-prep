@@ -13,6 +13,36 @@ code, the tests, the expected output and the explanation, step by step, and mode
 to 12 and the question bank. The time after each task is how long it takes with the guide: about two
 and a half hours for all twelve. The times on the levels are interview slots.
 
+Done with a task? `./mvnw test -Dcheck=2` (or `3`, `4`, `5`, `6`, `all`) runs the official checks for
+it: the worked solution's tests, kept in `checks/`. Tasks 1 and 7 to 12 have none. Write your own
+tests first; the checks are there to catch what yours missed.
+
+**What the checks expect.** The checks start the real app (`SecretStorageApplication`) on a random
+port and send real HTTP requests to it, as `curl` would. They follow the worked solution, which
+stores a **bcrypt hash** of the password from Task 2 on (Tasks 5 and 6 explain why). A Task 2 that
+reads a plain `ADMIN_PASSWORD` is a fair answer to Task 2, but the checks pass only once the app
+reads a hash. Every check brings its own throwaway hash, so you need no `.env`. They expect:
+
+- **All tasks:** the user is `admin`. The hash is the property `app.admin.password-hash`, and the
+  checks use `$2y$` bcrypt hashes, which Spring Security's `BCryptPasswordEncoder` accepts.
+  `GET /` with the right password returns `200` and the body
+  `Hello, welcome to the secret storage case!`.
+- **Task 2:** `app.admin.password-hash` is read from the variable `ADMIN_PASSWORD_HASH`. With it
+  empty, or with no `ADMIN_PASSWORD_HASH` at all, the app refuses to start. The root cause of the
+  startup error contains both `passwordHash` and `ADMIN_PASSWORD_HASH`. A `@Validated
+  @ConfigurationProperties("app.admin")` record with
+  `@NotBlank(message = "is not set: export ADMIN_PASSWORD_HASH, see .env.example") String passwordHash`
+  gives exactly that.
+- **Task 3:** `Basic %%%%` and `Basic YWRtaW4=` get `401`. A lowercase `basic` scheme with the right
+  password gets `200`. The password `pässwörd` sent as UTF-8 gets `200`; sent as Latin-1, `401`.
+- **Task 4:** no header gets `401` with a `WWW-Authenticate` header starting with `Basic`. A wrong
+  password, or the username `root`, gets `401`.
+- **Task 5:** `GET /anything` with no credentials gets `401`. No response sets a cookie: not a `200`,
+  not a `401` for a missing header, not a `401` for a wrong password.
+- **Task 6:** a plain password in `app.admin.password-hash` (`SuperSecretPassword123!`) stops
+  startup, and the root cause message contains `must be a bcrypt hash`. Sending the stored hash
+  itself as the password gets `401`.
+
 **Sequencing note:** Task 2 is the fix the brief asks for, and every later task assumes it. Tasks 1
 and 2 together are a complete junior session. For a mid or senior candidate, hand them Task 2 as
 pre-work and start at Task 5 or later.

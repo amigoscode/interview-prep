@@ -586,6 +586,26 @@ curl -u admin:choose-a-password http://localhost:8080
 Also add `htpasswd` to the prerequisites, and delete the line "Password: *(check the source code)*".
 You will check the Docker command in Task 7.
 
+### Check it
+
+The official checks for this task are the worked solution's own tests, kept in `checks/2`. They
+only run when you ask for them:
+
+```bash
+./mvnw test -Dcheck=2
+```
+
+```
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.094 s -- in com.amigoscode.interview.security.Task2StartupCheck
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.151 s -- in com.amigoscode.interview.security.Task2ContextLoadsCheck
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
+Above the results you will see `APPLICATION FAILED TO START` more than once. That is the checks
+starting the app without a hash on purpose. They need no `.env` and ignore any `ADMIN_PASSWORD_HASH`
+set in your shell. Task 1 has no checks: it is command-line work.
+
 ### What to take away
 
 - The repository now says *which* secret the app needs, never *what* it is.
@@ -841,6 +861,19 @@ two tests prove the server decodes UTF-8 and nothing else.
 [INFO] BUILD SUCCESS
 ```
 
+### Check it
+
+```bash
+./mvnw test -Dcheck=3
+```
+
+```
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.896 s -- in com.amigoscode.interview.security.Task3HeaderParsingCheck
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.248 s -- in com.amigoscode.interview.security.Task3NonAsciiPasswordCheck
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
 ### What to take away
 
 - Bad input from a client is a `4xx`, never a `500`. A `500` says "the server is broken", and it
@@ -930,6 +963,18 @@ Only **one** test caught it. With `permitAll()`, a request that *sends* a wrong 
 `401`, because the Basic filter checks any credentials it is given. A request that sends **nothing**
 walks straight in. Without `noCredentialsIsChallenged`, the whole app would be public and the build
 green. Change it back.
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=4
+```
+
+```
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.092 s -- in com.amigoscode.interview.security.Task4AuthenticationCheck
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### What to take away
 
@@ -1040,6 +1085,18 @@ comparison, against a dummy hash. A wrong username and a wrong password then tak
 time, so an attacker cannot use the response time to learn which usernames exist. The original
 `"admin".equals(parts[0]) && ...` stopped early for a wrong username, and `String.equals` is not
 constant-time either.
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=5
+```
+
+```
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.255 s -- in com.amigoscode.interview.security.Task5SpringSecurityCheck
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### What to take away
 
@@ -1213,6 +1270,21 @@ production, that log goes to a log service that many people can read. Nothing in
 solution hides it. It is a good thing to raise yourself in the presentation: "If someone pastes the
 real password into this variable, the startup error writes it to the log. That password must then be
 treated as leaked and rotated."
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=6
+```
+
+```
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.747 s -- in com.amigoscode.interview.security.Task6PasswordHashCheck
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
+That is the last folder of checks. Tasks 7 to 12 are Docker, tooling and discussion, so they have
+none. `./mvnw test -Dcheck=all` runs all 18 checks at once.
 
 ### What to take away
 
