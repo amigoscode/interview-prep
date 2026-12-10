@@ -75,3 +75,28 @@ them into curl). The API expects a JWT bearer token with these claims:
 
 If you are practising as the candidate, stop here, set a timer for 20 minutes and write your ranked
 list before you open [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md). That file is the answer key.
+
+## Check Your Work
+
+`checks/` holds the official checks: the worked solution's own tests, one folder per task that has
+code (Tasks 2 to 6). They stay out of `./gradlew test` so they don't give the answers away. Do the
+review and write your own tests first, then:
+
+```bash
+./gradlew test -Pcheck=5      # the checks for Task 5 (2, 3, 4 and 6 for the others)
+./gradlew test -Pcheck=all    # every check
+```
+
+The checks call the API over HTTP with tokens like the ones in `requests.http`, and call
+`SettlementListener.onSettlement(String)` directly for Task 6. No Kafka broker is needed. They allow
+for more than one good design (any 4xx where the task leaves the code open, minor units or decimals
+for money), and pin only what has one right answer. The endpoints, fields and status codes they rely
+on are listed under "What the Checks Expect" in [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md#what-the-checks-expect).
+
+## Solution
+
+`git checkout solutions/payment-transaction-review` then `./gradlew test`. Read
+[`SOLUTION.md`](SOLUTION.md) on that branch after your own attempt: the ranked review for Task 1, what
+was built for Tasks 2 to 6 and why, the interpretations it chose, and model answers for Tasks 7 to 10.
+
+Reset to the skeleton: `git checkout main -- java/payment-transaction-review`.

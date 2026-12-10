@@ -7,6 +7,11 @@ tasks below are what you ask for afterwards (one fix, one extension), matched to
 If you are practising as the candidate, attempt the brief in [`README.md`](README.md) first. This file
 is the answer key.
 
+Done with a task? `./gradlew test -Pcheck=2` (or `3`, `4`, `5`, `6`, `all`) runs the official checks
+for it: the worked solution's tests, kept in `checks/`. Write your own tests first; the checks are
+there to catch what yours missed. Tasks 1 and 7 to 10 are discussion only and have no checks. The
+checks rely on the API listed in [What the Checks Expect](#what-the-checks-expect).
+
 **There are 36 planted defects in about 450 lines.** Nobody finds all of them in 20 minutes, and that
 is the point. A strong senior review names most of the blocking ones, half of the major ones, and
 waves the minor ones through as "nit".
@@ -240,6 +245,59 @@ the merchant can deduplicate; a way to replay.
 
 **Acceptance Criteria:** card fields out of the transaction; a payment method type; one strategy per
 method; the state rules unchanged.
+
+---
+
+## What the Checks Expect
+
+The checks (`./gradlew test -Pcheck=N`) only use what the skeleton already has, plus the following.
+Where a task leaves a choice open, they accept every reasonable answer.
+
+**Setup.** Tokens are HS256, signed with `app.jwt.secret` and carrying `iss`, `sub`, `merchant_id` and
+`scope`, exactly like `scripts/mint-token.py`, so keep accepting those. The seed rows from `V2` (1 to
+3 for merchant-a, 4 and 5 for merchant-b) must still be there; the checks only read them. Amounts in
+the checks are whole numbers, so they mean the same whether you store minor units or decimals.
+
+**Endpoints.** The paths stay as they are, except void:
+
+| Call | Expected |
+|---|---|
+| `GET /api/v1/transactions/{id}` | 200 with a JSON object that has `id`, `status`, `amount`, `refundedAmount` and `settledAmount` |
+| `GET /api/v1/transactions?status=` and `GET /api/v1/transactions/search?reference=` | 200 with a JSON array of those objects. The checks still send `merchantId` to the list, so Task 2 can be checked before Task 3 |
+| `POST /api/v1/transactions/create` | JSON with `reference`, `amount`, `currency`, `cardNumber`, `cardHolder` and `cvv`; 200 or 201 with the transaction |
+| `POST /api/v1/transactions/{id}/capture` | No `amount` captures all of it |
+| `POST /api/v1/transactions/{id}/void` | Task 3 makes void a POST |
+| `POST /api/v1/transactions/{id}/refund` | From Task 5: a JSON body `{"amount": ..., "reason": "..."}`, an optional `Idempotency-Key` header, and a 2xx response with the refund's `id`. The Task 2 and 3 checks send the amount both as the old `?amount=` and in the body, so either version works |
+
+**Per task.**
+
+- **Task 2:** an unknown `status` is a 400 and a missing transaction a 404, both with a JSON body. A
+  refund that breaks a rule (above the captured amount, or on an uncaptured transaction) is a 400,
+  409 or 422 with a JSON body, never a 500. Malformed JSON is a 400. The list, unfiltered, is newest
+  first.
+- **Task 3:** no token, or a token with a wrong signature, is a 401; a token without `merchant_id` is a
+  401 or 403. Another merchant's transaction is a 404 for read, capture, refund and void. A read only
+  token gets 403 on every write, and a write only token 403 on reads. Search returns only the caller's
+  rows, and `' OR '1'='1` finds nothing (or is a 400). A GET on `/{id}/void` changes nothing. The same
+  `reference` from two merchants creates two transactions.
+- **Task 4:** a bad create is a 400 or 422: an empty body, an amount that is zero, negative, missing or
+  not a number, a missing currency, a missing or blank reference. An `id` or `status` in the body is
+  ignored (or the request rejected) and never changes an existing transaction. Responses have no
+  `cardNumber` or `cvv`. The CVV is not stored in any table. The log contains neither the card number
+  nor the CVV.
+- **Task 5:** a refund of zero, a negative amount or no amount is a 400 or 422; one above what is left
+  is a 400, 409 or 422. After a partial refund the status is not `REFUNDED`; after the rest it is.
+  Another merchant's transaction is a 404. The same `Idempotency-Key` again returns the first refund
+  (same `id`) and refunds once; the same key with another amount is a 4xx. Keys belong to a merchant:
+  merchant B can use a key merchant A used. Two refunds of 80 on a capture of 100 sent at the same
+  moment: exactly one 2xx, the other a 4xx, 80 refunded (15 rounds).
+- **Task 6:** `SettlementListener.onSettlement(String message)` keeps its signature and takes the
+  acquirer's message, `{"transactionId": 1, "amount": 120.00}` (decimals). The same message twice
+  leaves `settledAmount` as it was after the first. A settlement for a voided transaction changes
+  nothing (throwing is fine). An unreadable message, a message with no amount and a message for an
+  unknown transaction must throw, not be swallowed, so the container can retry and dead letter them.
+  The producer side (outbox or publish after commit, keys, event shape) is not checked: it has more
+  than one right answer.
 
 ---
 

@@ -31,3 +31,34 @@ dependencies {
 tasks.named('test') {
     useJUnitPlatform()
 }
+
+// The official checks: the same tests as the worked solution, kept out of your build until you ask
+// for them. They live in checks/, one folder per task, and only run with -Pcheck:
+//
+//   ./gradlew test -Pcheck=2      runs the checks for Task 2 (use 3, 4, 5 or 6 for the others)
+//   ./gradlew test -Pcheck=all    runs every check
+//
+// Your own tests in src/test still compile, but only the checks run. Write your own tests first.
+// Task 1 and Tasks 7 to 10 are discussion only, so they have no checks.
+def check = providers.gradleProperty('check').orNull
+if (check != null) {
+    def allChecks = ['2', '3', '4', '5', '6']
+    def folders = check == 'all' ? allChecks : [check.toString()]
+    folders.each { folder ->
+        if (!file("checks/$folder").directory) {
+            throw new GradleException("There are no checks for '$folder'. Use -Pcheck=${allChecks.join('|')} or -Pcheck=all.")
+        }
+    }
+    sourceSets.test.java.srcDirs('checks/support', *folders.collect { "checks/$it" })
+    tasks.named('test') {
+        filter {
+            includeTestsMatching '*Check'
+            failOnNoMatchingTests = true
+        }
+        outputs.upToDateWhen { false }
+        testLogging {
+            events 'passed', 'skipped', 'failed'
+            exceptionFormat 'full'
+        }
+    }
+}
