@@ -49,13 +49,15 @@ The app starts on **http://localhost:8080**.
 ./mvnw clean test
 ```
 
+Docker must be running: the tests start MongoDB with Testcontainers and Kafka in memory.
+
 ## Domain
 
 A developer created an order processing system where users can place orders, and the system processes them by applying discounts, generating invoices, and dispatching events. When the order is processed, it is marked as processed. If the order value is above 100 EUR, the application applies a 10% discount.
 
 ### Order API
-- `GET  /order/hello`  — Health check
-- `POST /order`        — Place an order
+- `POST /order`            — Place an order: `201`, `Location` and the order (`status` `PLACED`)
+- `GET  /order/{orderId}`  — The order as it is now: `PLACED`, then `PROCESSED` about 10 s later
 
 ### Example Endpoints (reference implementations)
 - `GET /test/mongo` — Test MongoDB integration
@@ -65,11 +67,15 @@ A developer created an order processing system where users can place orders, and
 
 ```
 src/main/java/
-├── com/foodtakeway/          ← Main code (focus here)
+├── com/foodtakeway/          ← Main code, refactored (see SOLUTION.md)
 │   ├── DeliveryFoodSystemApplication.java
-│   ├── Order.java                ← Entity (many issues)
-│   ├── OrderApi.java             ← Controller + nested DTO
-│   └── OrderService.java         ← Service (in-memory, blocking, tightly coupled)
+│   └── order/
+│       ├── api/                  ← OrderApi, OrderRequest, OrderResponse, ApiExceptionHandler
+│       ├── service/              ← OrderService + DefaultOrderService, OrderProcessor, ports
+│       ├── domain/               ← Order, OrderStatus, DiscountPolicy, ThresholdDiscountPolicy
+│       ├── persistence/          ← OrderRepository (MongoDB)
+│       ├── events/               ← Kafka events, publisher, listener, topics, error handling
+│       └── config/               ← DiscountProperties (orders.discount.*)
 └── examples/                     ← Reference implementations (MongoDB, Kafka)
     ├── ExampleApi.java
     ├── ExampleKafka.java
@@ -104,7 +110,9 @@ curl -X POST http://localhost:8080/order \
   -d '{"userEmail": "john@example.com", "amount": 150.0}'
 ```
 
-**Note:** This request will block for ~10 seconds due to the intentional `Thread.sleep(10000)` in `processOrder()`.
+This returns at once. The 10-second processing runs in the background (Kafka topic `orders.placed`);
+poll `GET /order/{orderId}` to see it become `PROCESSED`. The review findings, design and discussion
+answers are in [`SOLUTION.md`](SOLUTION.md).
 
 ## Interview Tasks
 

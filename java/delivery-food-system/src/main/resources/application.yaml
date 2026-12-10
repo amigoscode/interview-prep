@@ -2,17 +2,28 @@ spring:
   application.name: "delivery-food-system"
 
   kafka:
+    bootstrap-servers: "localhost:9092"
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
     consumer:
-      properties.spring.json.trusted.packages: com.foodtakeway.codechallenge.examples.event
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      # A record that is not valid JSON goes to the error handler (then the dead-letter topic)
+      # instead of failing forever on the same offset.
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.trusted.packages: "com.foodtakeway.order.events,examples.event"
       group-id: "consumer-group"
       auto-offset-reset: earliest
-    bootstrap-servers: "localhost:9092"
+    listener:
+      concurrency: 3
 
   data:
     mongodb:
       uri: "mongodb://localhost:27017/mongodatabase"
+
+orders:
+  discount:
+    threshold: 100
+    percentage: 10
