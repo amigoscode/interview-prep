@@ -8,7 +8,14 @@ the HTTP handlers are tested against a mocked `Ledger`.
 **Do `ledger` first.** This project ships the same `Ledger` skeleton in
 `src/main/java/com/amigoscode/ledger`; copy your finished ledger over it (or check out
 `solutions/ledger` and copy from there). With the skeleton in place every endpoint
-returns 500. Time box: **one evening**, optional.
+returns 500.
+
+Two ways to work through it (optional):
+
+- **Challenge:** [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md). The stories and acceptance criteria
+  only; you design the code and the tests. Budget one evening.
+- **Guided:** [`TASKS_GUIDED.md`](TASKS_GUIDED.md). The same four tasks, step by step: the code,
+  the tests, the output you should see and why. About two hours.
 
 
 ## Tech Stack
