@@ -7,6 +7,10 @@ next is revealed. The candidate does not see the list in advance. Budget **35 mi
 Grade on: clarifying before coding, a working MVP per task, tests with edge cases, SOLID and
 naming, thread safety, and talking through the reasoning throughout.
 
+Stuck, or short on time? The same task number in [`TASKS_GUIDED.md`](TASKS_GUIDED.md) gives you the
+code, the tests, the expected output and the explanation, step by step. Guided, the four tasks and
+the questions take about two hours.
+
 ---
 
 ## Task 1: Accounts (8 min)
@@ -20,9 +24,11 @@ withdraw and check my balance.*
 3. Write the tests first where it is cheap
 
 **Acceptance Criteria:**
-- Duplicate id is rejected
+- Duplicate id is rejected, and the first account keeps its balance
 - Unknown id is rejected on every operation
 - Zero or negative amounts are rejected; a negative opening balance is rejected
+- A null or blank id, a null amount or a null opening balance is rejected with a clear exception,
+  never a `NullPointerException`
 - Withdrawal larger than the balance is rejected and changes nothing
 - Withdrawing exactly the balance works
 
@@ -45,8 +51,9 @@ balances change or neither does.*
 **Acceptance Criteria:**
 - Transfer to the same account is rejected
 - Insufficient funds leaves **both** accounts untouched
-- Unknown source or destination is rejected before anything changes
-- Non-positive amounts are rejected
+- Unknown source or destination is rejected before anything changes: **both** balances stay the same
+- Non-positive or missing amounts, and missing account ids, are rejected
+- Transferring exactly the whole balance works
 
 **Hints:**
 - Check everything you can before touching either balance
@@ -66,6 +73,10 @@ accounts in both directions must never deadlock, never lose money and never over
 - Total money across A and B is unchanged after the run
 - No balance is ever negative
 - The test completes (a deadlock shows up as a timeout)
+- Many threads transferring or withdrawing from one account move exactly the money that was there,
+  never more
+- A test proves unrelated accounts are not serialised: while one transfer waits for account A's
+  lock, a transfer between C and D still completes
 - The candidate can explain why `synchronized` on the transfer method is not the answer
 
 **Hints:**
@@ -85,8 +96,11 @@ accounts in both directions must never deadlock, never lose money and never over
 Pick one:
 
 - **Idempotency key.** `transfer(key, from, to, amount)`: replaying the same key returns the first
-  result and does not move money twice. `computeIfAbsent` makes "check the key, then transfer" one
-  atomic step. In production the key map lives in Postgres or Redis with a TTL.
+  result and does not move money twice, even when the replays race each other. `computeIfAbsent`
+  makes "check the key, then transfer" one atomic step. Remember only real attempts (success, not
+  enough money): a bad request (unknown account, bad amount) throws as it does without a key, and is
+  not stored. A missing or blank key is rejected. In production the key map lives in Postgres or
+  Redis with a TTL.
 - **Transaction history.** `history(id)` returns an immutable list, appended inside the same lock as
   the balance change so history and balance never disagree.
 - **Daily withdrawal limit.** No more than 1000 per account per calendar day. Inject a `Clock`.

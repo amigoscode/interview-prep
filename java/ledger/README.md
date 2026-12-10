@@ -1,8 +1,16 @@
 # Ledger — Live Coding Practice
 
 The task fintech Java live-coding interviews are built around: build an in-memory bank, make
-transfers safe for many threads, then answer database questions about the same problem. This is the one to repeat until it is boring. Time box: **35 minutes** for the first
-three tasks.
+transfers safe for many threads, then answer database questions about the same problem. This is the one to repeat until it is boring.
+
+Two ways to work through it:
+
+- **Challenge:** [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md). The stories and acceptance criteria
+  only; you design the code and the tests. Time box: **35 minutes** for the first three tasks, as
+  in the real interview.
+- **Guided:** [`TASKS_GUIDED.md`](TASKS_GUIDED.md). The same four tasks, step by step: the code,
+  the tests, the output you should see and why, including the deadlock, seen and fixed. About two
+  hours.
 
 Unlike the Spring Boot projects in this repo, nothing is pre-built and there is no
 framework: the typical brief is *"set up an empty project in your favourite IDE and a library for
