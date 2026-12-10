@@ -9,6 +9,15 @@ package names and file layout. It is short on purpose. The code change is small;
 assessed is whether the candidate can say *who* the problem exposes, fix it without over-engineering,
 and explain how the same secret should reach the app on a laptop, in CI and in production.
 
+Two ways to work through it:
+
+- **Challenge:** the brief below, then [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md) for the questions
+  interviewers ask. You find the problem, design the fix and write the tests. Budget one evening,
+  plus time to prepare the 15-minute presentation.
+- **Guided:** [`TASKS_GUIDED.md`](TASKS_GUIDED.md). The same twelve tasks, step by step: the code,
+  the tests, the output you should see and why, with model answers for the discussion tasks and the
+  presentation questions. About two and a half hours.
+
 ## Tech Stack
 
 - **Java 25**

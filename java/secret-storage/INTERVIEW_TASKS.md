@@ -8,6 +8,11 @@ live. Pick **1-2 tasks** matching the candidate's level, or use the
 If you are practising as the candidate, attempt the brief in [`README.md`](README.md) first. This file
 discusses the answers.
 
+Stuck, or short on time? The same task number in [`TASKS_GUIDED.md`](TASKS_GUIDED.md) gives you the
+code, the tests, the expected output and the explanation, step by step, and model answers for Tasks 9
+to 12 and the question bank. The time after each task is how long it takes with the guide: about two
+and a half hours for all twelve. The times on the levels are interview slots.
+
 **Sequencing note:** Task 2 is the fix the brief asks for, and every later task assumes it. Tasks 1
 and 2 together are a complete junior session. For a mid or senior candidate, hand them Task 2 as
 pre-work and start at Task 5 or later.
@@ -18,9 +23,9 @@ built around exactly that.
 
 ---
 
-## Junior Level (15-20 min each)
+## Junior Level (15-20 min each in a live interview)
 
-### Task 1: Find the Problem and Say Who It Exposes
+### Task 1: Find the Problem and Say Who It Exposes (15 min)
 
 **Context:** `application.yml` holds the admin password in plain text, above a `TODO` promising to
 move it later. Spotting it takes seconds. Explaining what it means is the task.
@@ -46,7 +51,7 @@ move it later. Spotting it takes seconds. Explaining what it means is the task.
 
 ---
 
-### Task 2: Move the Secret Out of the Repository
+### Task 2: Move the Secret Out of the Repository (30 min)
 
 **Context:** The password has to come from the environment the app runs in, not from anything that
 is committed or built into the image.
@@ -61,6 +66,9 @@ is committed or built into the image.
 - No credential anywhere in the working tree
 - A missing variable stops startup with a message naming it, rather than starting with an empty
   password or failing on the first request
+- A test proves it through the variable itself: with no environment at all the app refuses to start,
+  so a value or a default put back into `application.yml` fails the build. Tests that set the
+  property directly pass whatever `application.yml` says
 - A committed `.env.example` with a placeholder value, and `.env` listed in the project's
   `.gitignore`
 - The README's run instructions work when followed literally, e.g.
@@ -69,6 +77,9 @@ is committed or built into the image.
 **Hints:**
 - `app.admin-password: ${ADMIN_PASSWORD}` already fails fast, but with a placeholder stack trace. Ask
   whether they can make the failure read better (`@ConfigurationProperties` + `@Validated`)
+- With `@ConfigurationProperties` the default matters: bound from `${ADMIN_PASSWORD_HASH}` with the
+  variable missing, the unresolved placeholder is not blank, `@NotBlank` passes and the app starts.
+  `${ADMIN_PASSWORD_HASH:}` gives the empty string that `@NotBlank` rejects
 - **Clone their result and follow their README exactly.** The most common failure in real
   submissions is a fix that works on the candidate's machine and a README that still says
   `docker run -p 8080:8080 secret-storage`, which now crashes on startup
@@ -79,7 +90,7 @@ is committed or built into the image.
 
 ---
 
-### Task 3: Fix the Header Parsing Bugs
+### Task 3: Fix the Header Parsing Bugs (15 min)
 
 **Context:** `HelloController` decodes the `Authorization` header by hand, and gets several details
 wrong. None of them is the planted problem, but all of them are found by an interviewer with `curl`.
@@ -95,14 +106,17 @@ wrong. None of them is the planted problem, but all of them are found by an inte
 **Acceptance Criteria:**
 - A malformed header returns `401`, never `500`
 - The scheme is matched case-insensitively (RFC 7235)
-- Decoding uses UTF-8 explicitly (RFC 7617)
+- Decoding uses UTF-8 explicitly (RFC 7617): a correct non-ASCII password sent as UTF-8 is accepted,
+  and the same password sent as Latin-1 is rejected
 - The length of the split result is checked **before** any element is read
 
 **Hints:**
 - `Base64.getDecoder().decode()` throws `IllegalArgumentException` on bad input. Today nothing
   catches it
-- `new String(bytes)` with no charset works on a laptop and breaks in a container with a different
-  locale, for any non-ASCII password
+- `new String(bytes)` with no charset uses the platform default. Since Java 18 (JEP 400) that is
+  UTF-8 everywhere, so on this project's Java 25 it works by luck. On Java 17 and older, or with
+  `-Dfile.encoding=COMPAT`, it follows the locale, and a non-ASCII password breaks in a container
+  with a different one. Name the charset either way
 - A real submission moved the length check into the condition but read `parts[1]` on the line above
   it. Base64 of `admin` then produced an `ArrayIndexOutOfBoundsException` and a `500`. If the
   candidate has written their own parser, try this header on it
@@ -110,7 +124,7 @@ wrong. None of them is the planted problem, but all of them are found by an inte
 
 ---
 
-### Task 4: Prove It With Tests
+### Task 4: Prove It With Tests (10 min)
 
 **Context:** There are no tests beyond `contextLoads()`, and the Dockerfile builds with
 `-DskipTests`. Nothing shows the fix works, or keeps working.
@@ -125,6 +139,8 @@ wrong. None of them is the planted problem, but all of them are found by an inte
 - Wrong password → `401`; wrong username → `401`
 - Correct credentials → `200`
 - Malformed header → `401`
+- A charset test that can fail: a *wrong* non-ASCII password gets `401` whatever the charset, so only
+  a *correct* one proves the decoding
 - The tests supply their own test credential; they pass on a machine with no `.env`
 
 **Hints:**
@@ -136,9 +152,9 @@ wrong. None of them is the planted problem, but all of them are found by an inte
 
 ---
 
-## Mid-Level (20-25 min each)
+## Mid-Level (20-25 min each in a live interview)
 
-### Task 5: Replace the Hand-Rolled Check With Spring Security
+### Task 5: Replace the Hand-Rolled Check With Spring Security (15 min)
 
 **Context:** Authentication lives inside one controller method. Add a second endpoint tomorrow and it
 is public by default: today `GET /anything` answers `404` without ever asking for credentials.
@@ -153,7 +169,10 @@ is public by default: today `GET /anything` answers `404` without ever asking fo
 - Every path requires authentication unless explicitly permitted
 - `GET /` behaves as before for a client: `401` without credentials, `200` with them
 - The controller contains no authentication logic
-- No session cookie is issued for Basic auth requests
+- No session cookie is issued, on a successful request **or on a `401`**. Without `STATELESS`,
+  Spring Security saves every rejected request in a new session, so anyone can make the server hold
+  one session per request. A successful Basic login creates none either way, so only a test on the
+  `401` catches it
 
 **Hints:**
 - `http.authorizeHttpRequests(a -> a.anyRequest().authenticated()).httpBasic(withDefaults())`
@@ -165,7 +184,7 @@ is public by default: today `GET /anything` answers `404` without ever asking fo
 
 ---
 
-### Task 6: Store a Hash, Not the Password
+### Task 6: Store a Hash, Not the Password (15 min)
 
 **Context:** Even outside the repository, the environment variable is the password itself. It shows
 up in `docker inspect`, in `/proc/<pid>/environ`, in crash dumps, and in Actuator's `/env` if that is
@@ -186,8 +205,13 @@ ever exposed.
 - `htpasswd -bnBC 12 "" 'your-password' | tr -d ':\n'` produces a `$2y$` hash, which Spring's
   `BCryptPasswordEncoder` accepts
 - A bcrypt hash is full of `$`. `docker run --env-file` takes values literally (and keeps any quotes
-  as part of the value), while `docker compose` interpolates `$` and needs `$$`. This breaks demos in
-  real submissions
+  as part of the value), `docker compose` interpolates `$` and needs `$$`, and `source .env` in a
+  shell expands it: in bash `$2y$12$WTpCBGtihd.../Q9KRPK` quietly becomes `y2/Q9KRPK`. This breaks
+  demos in real submissions. Ask how they would make that failure loud rather than a silent wrong
+  password
+- If the failure is made loud with `@Validated`, look at what it prints. Spring Boot's startup error
+  shows the rejected `Value:`, so a real password pasted into the hash variable ends up in the log.
+  Ask what they would do about it (at least: treat that password as leaked)
 - Listen for the words. Bcrypt is **hashing**, not encryption: there is no key and no way back. A
   real submission's PR description said "bcrypt implementation for encrypting"
 - Ask the honest question: for a single shared admin password, how much does this buy? (Some: a
@@ -196,7 +220,7 @@ ever exposed.
 
 ---
 
-### Task 7: Fix the Dockerfile
+### Task 7: Fix the Dockerfile (20 min)
 
 **Context:** The image builds, but it installs an unpinned Maven with `apt-get` on every build, skips
 the tests, has no dependency cache layer, and runs the application as root.
@@ -222,7 +246,7 @@ the tests, has no dependency cache layer, and runs the application as root.
 
 ---
 
-### Task 8: Stop It Happening Again
+### Task 8: Stop It Happening Again (10 min)
 
 **Context:** The fix removes one secret. Nothing prevents the next one being committed next month.
 
@@ -240,15 +264,16 @@ the tests, has no dependency cache layer, and runs the application as root.
 **Hints:**
 - `gitleaks detect --source . --log-opts="--all"` scans history, which is exactly where the old
   password still is
-- Ask what a scanner cannot catch: a password with no recognisable pattern, like this one, may need
-  a custom rule or entropy settings
+- Ask what a scanner cannot catch: a password with no recognisable pattern, like this one. With its
+  default rules, gitleaks 8.30 reports "no leaks found" on this project's history. It needs a custom
+  rule (`TASKS_GUIDED.md` shows one that finds it)
 - Ask who gets paged when the CI job fails, and what they do next (Task 9)
 
 ---
 
-## Senior Level (25-30 min each)
+## Senior Level (25-30 min each in a live interview)
 
-### Task 9: The Secret Is Already Out — Incident Response
+### Task 9: The Secret Is Already Out — Incident Response (5 min, no code)
 
 **Context:** The repository has been shared with the whole team for months. Assume the password is
 known to people who should not know it.
@@ -273,7 +298,7 @@ known to people who should not know it.
 
 ---
 
-### Task 10: Design It for Local, CI and Production
+### Task 10: Design It for Local, CI and Production (5 min, no code)
 
 **Context:** "Don't commit it, use an environment variable" is the local answer. The brief asks how
 the candidate thinks about CI/CD and production too. This task is a design discussion with a
@@ -303,7 +328,7 @@ whiteboard, not code.
 
 ---
 
-### Task 11: Review a Brute-Force Lockout
+### Task 11: Review a Brute-Force Lockout (5 min, no code)
 
 **Context:** Candidates often add login protection that the brief did not ask for. This is a
 condensed version of one that shipped in a real submission. Hand it over as a code review.
@@ -367,7 +392,7 @@ It is called from the authentication filter with `request.getRemoteAddr()` as th
 
 ---
 
-### Task 12: Retire the Shared Admin Account
+### Task 12: Retire the Shared Admin Account (5 min, no code)
 
 **Context:** Even with a perfectly stored secret, there is one account called `admin` that everyone
 shares. Nobody can tell who did what, and removing one person's access means rotating it for everyone.
