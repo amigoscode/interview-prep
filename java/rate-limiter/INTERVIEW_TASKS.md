@@ -6,6 +6,10 @@ Stuck, or short on time? The same task number in [`TASKS_GUIDED.md`](TASKS_GUIDE
 code, the tests, the expected output and the explanation, step by step. Guided, the four tasks and
 the questions take about an hour and a half.
 
+Done with a task? `./mvnw test -Dcheck=1` (or `2`, `3`, `4`, `all`) runs the official checks for it:
+the worked solution's tests, kept in `checks/`. Write your own tests first; the checks are there to
+catch what yours missed.
+
 ---
 
 ## Task 1: Fixed Budget (6 min)

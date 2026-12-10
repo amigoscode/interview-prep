@@ -316,6 +316,21 @@ exception, no log line, just a client who is refused every call.
 Put `!Double.isFinite(refillPerSecond) || ` back. (It also refuses an infinite rate, which is almost
 always a division by zero in someone's config code.)
 
+### Check it
+
+The official checks for this task are the worked solution's own tests, kept in `checks/1`. They
+only run when you ask for them:
+
+```bash
+./mvnw test -Dcheck=1
+```
+
+```
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.054 s -- in com.amigoscode.ratelimit.Task1FixedBudgetCheck
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
 ### What to take away
 
 - Check the configuration once, in the constructor, so a bad value fails loudly at startup.
@@ -567,6 +582,18 @@ Expecting value to be false but was true
 
 After an hour the client could make 360,000 calls in a row. Put `Math.min` back.
 
+### Check it
+
+```bash
+./mvnw test -Dcheck=2
+```
+
+```
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.058 s -- in com.amigoscode.ratelimit.Task2RefillCheck
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
 ### What to take away
 
 - Inject a `Clock`. A test can then move an hour forward in no time, or go back 5 seconds, which a
@@ -631,6 +658,18 @@ Expecting value to be true but was false
 
 Alice used the only token, so Bob was refused. Every other test passes, because every other test
 only uses `alice`. Put `clientId` back.
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=3
+```
+
+```
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.052 s -- in com.amigoscode.ratelimit.Task3IsolationCheck
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### What to take away
 
@@ -880,6 +919,18 @@ back.
 (If you also change `ConcurrentHashMap` to `HashMap`, the tight-loop tests usually fail with a
 `ConcurrentModificationException`: `HashMap.computeIfAbsent` notices that another thread changed
 the map while it was working.)
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=4
+```
+
+```
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.124 s -- in com.amigoscode.ratelimit.Task4ManyThreadsCheck
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### What to take away
 
