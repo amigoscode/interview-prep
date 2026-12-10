@@ -111,8 +111,9 @@ public final class Ledger {
         });
     }
 
-    private Account find(String accountId) {
-        Account account = accounts.get(accountId);
+    /** Package-private so a test in the same package can hold one account's lock. */
+    Account find(String accountId) {
+        Account account = accountId == null ? null : accounts.get(accountId); // ConcurrentHashMap.get(null) throws
         if (account == null) {
             throw new AccountNotFoundException(accountId);
         }
