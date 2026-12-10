@@ -523,6 +523,21 @@ class OrderTrackerTest {
 itself: its tests are all in the nested classes.) The two tests from the skeleton are gone: the new
 `happyPathMovesThroughEveryState` replaces the disabled one and checks every step, not only the last.
 
+### Check it
+
+The official checks for this task are the worked solution's own tests, kept in `checks/1`. They
+only run when you ask for them:
+
+```bash
+./mvnw test -Dcheck=1
+```
+
+```
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.349 s -- in com.amigoscode.orders.Task1StateMachineCheck
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
 ### What to take away
 
 - An illegal move is ordinary data on a stream. Returning `Rejected` keeps the consumer alive; an
@@ -807,6 +822,18 @@ The state is still right, so it is easy to think this version is fine. It is not
 stale or rejected event now gets `Stale` or `Rejected` again, so a consumer that counts rejections or
 dead-letters them would count the same event twice. Put the code back: `add` at the top, for every
 event.
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=2
+```
+
+```
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.257 s -- in com.amigoscode.orders.Task2DuplicatesAndOrderingCheck
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### What to take away
 
@@ -1099,6 +1126,18 @@ expected: 1L
 plus whatever the test advanced). Every delivery is stamped far outside the test's window, so none is
 counted. That is two mistakes in one line: processing time instead
 of event time, and the system clock instead of the injected one. Put `event.occurredAt()` back.
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=3
+```
+
+```
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.151 s -- in com.amigoscode.orders.Task3LateOrdersCheck
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### What to take away
 
@@ -1487,6 +1526,18 @@ and others were not expected:
 
 One order with three events counted as three orders. Put `created[0]` back.
 
+### Check it
+
+```bash
+./mvnw test -Dcheck=4
+```
+
+```
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.163 s -- in com.amigoscode.orders.Task4TopRestaurantsAndAverageCheck
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
 ### What to take away
 
 - Pick the data structure from the question: "the oldest first" is a min-heap; "the last N" is a
@@ -1794,6 +1845,18 @@ events applied to the first `Order` are lost with it, so their redeliveries look
 run the race test caught it directly: two threads were both `Applied` for the same first event.
 `computeIfAbsent` on a `ConcurrentHashMap` does the check and the create as one atomic step. Put it
 back.
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=5
+```
+
+```
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.300 s -- in com.amigoscode.orders.Task5ManyConsumerThreadsCheck
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### What to take away
 

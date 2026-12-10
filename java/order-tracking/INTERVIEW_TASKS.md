@@ -6,6 +6,11 @@ Stuck, or short on time? The same task number in [`TASKS_GUIDED.md`](TASKS_GUIDE
 code, the tests, the expected output and the explanation, step by step. Guided, the five tasks take
 about two hours.
 
+Done with a task? `./mvnw test -Dcheck=1` (or `2` to `5`, or `all`) runs the official checks for
+it: the worked solution's tests, kept in `checks/`. Write your own tests first; the checks are there
+to catch what yours missed. They call a few things the skeleton does not declare yet: see
+[What the checks expect](#what-the-checks-expect) at the end.
+
 Every event is an `OrderEvent(eventId, orderId, sequence, state, occurredAt, order)`, where
 `order` is the header (`restaurantId`, `zoneId`, `placedAt`, `promisedBy`) that every event
 carries.
@@ -135,6 +140,27 @@ consistent and every duplicate is still ignored exactly once.*
 - The duplicate check, the sequence check and the state change must be one atomic step, or two
   threads both pass the check
 - The aggregates (restaurant counts, delivery ring) guard themselves
+
+---
+
+## What the checks expect
+
+The checks use the skeleton's classes as they are, plus these:
+
+- **Task 1:** `OrderState` has a `boolean canTransitionTo(OrderState target)`, true only for the
+  five legal moves. Broken input throws as soon as it is built: `new OrderEvent(...)` throws
+  `IllegalArgumentException` for a blank `eventId` or `orderId` or a sequence below 1, and
+  `NullPointerException` for a null `state`; `new OrderDetails(...)` throws
+  `IllegalArgumentException` for a blank `restaurantId` or `zoneId` or a `promisedBy` before
+  `placedAt`. `tracker.apply(null)` and `new OrderTracker(null)` throw `NullPointerException`.
+- **Task 2:** `OrderState` has a `boolean canReach(OrderState target)`, true when `target` is one or
+  more legal moves away. `Stale` carries the sequence already applied to the order.
+- **Task 3:** `lateDeliveriesInLast` throws `IllegalArgumentException` for a zero or negative
+  window and `NullPointerException` for a null one.
+- **Task 4:** `topRestaurants(k)` throws `IllegalArgumentException` when `k` is 0 or less, and
+  `new OrderTracker(clock, n)` throws it when `n` is 0 or less. `new OrderTracker(clock)` averages
+  over at least the last 2 deliveries (the worked solution uses 100).
+- **Task 5:** nothing new.
 
 ---
 
