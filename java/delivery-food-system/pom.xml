@@ -88,7 +88,7 @@
 		<profile>
 			<id>check-one-task</id>
 			<activation>
-				<property><name>check</name><value>!all</value></property>
+				<property><name>check</name></property>
 			</activation>
 			<properties>
 				<!-- The checks start MongoDB with Testcontainers. 1.21.4+ speaks the Docker API version
