@@ -32,6 +32,21 @@ Either way, take a page of notes. Those notes become your Q&A answers.
 - `./mvnw test`. `databaseIsWiredUp` is green; the first real test is
   `@Disabled("story 1: remove this line to begin")`.
 
+## Check Your Work
+
+`checks/` holds the official checks: the worked solution's own tests, one folder per task. They
+stay out of `./mvnw test` so they don't give the answers away. Write your own tests first, then:
+
+```bash
+./mvnw test -Dcheck=1      # the checks for Task 1 (2 to 5 for the others)
+./mvnw test -Dcheck=all    # every check
+```
+
+The checks call the three transfer methods already in `Transfers`, plus a few `public static` SQL
+helpers and the Task 5 method. Their names are listed under "What the checks expect" in
+[`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md). `-Dcheck=5` only compiles once you have written
+`transferOneStatement`, and `-Dcheck=all` needs every task done.
+
 ## What Is Given
 
 - `Database`: a fresh, isolated in-memory schema per instance;

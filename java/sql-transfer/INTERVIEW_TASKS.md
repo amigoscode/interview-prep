@@ -7,6 +7,11 @@ Stuck, or short on time? The same task number in [`TASKS_GUIDED.md`](TASKS_GUIDE
 code, the tests, the expected output and the explanation, step by step. Guided, the five tasks take
 about two hours.
 
+Done with a task? `./mvnw test -Dcheck=1` (or `2` to `5`, or `all`) runs the official checks for it:
+the worked solution's tests, kept in `checks/`. Write your own tests first; the checks are there to
+catch what yours missed. They call the methods listed in "What the checks expect" at the end of
+this file, so use those names.
+
 ---
 
 ## Task 1: The Naive Transfer (25 min)
@@ -93,6 +98,45 @@ the row count.*
 - Explain why this is safe without an explicit lock (a single `UPDATE` is atomic: the database
   locks the row, re-evaluates the `WHERE` against the current committed value, and applies it)
 - Explain why it still deadlocks in opposite directions unless rows are written in id order
+
+---
+
+## What the checks expect
+
+The checks (`./mvnw test -Dcheck=N`) script two sessions step by step, so besides the three
+transfer methods in the skeleton they call a few small SQL helpers. Put them all in `Transfers`.
+Each helper runs on the `Connection` it is given and does not commit.
+
+**Task 1**
+- `public static BigDecimal readBalance(Connection c, String id) throws SQLException`
+- `public static void writeBalance(Connection c, String id, BigDecimal balance) throws SQLException`
+- `public static void naiveSteps(Connection c, String fromId, String toId, BigDecimal amount) throws SQLException`:
+  the naive read, check, debit, credit, without the commit
+- An unknown account throws `IllegalArgumentException` with a message containing
+  `no such account: <id>`, from `readBalance` and from every transfer
+- A transfer to the same account throws `IllegalArgumentException` with a message containing
+  `same account`. A zero, negative or `null` amount throws `IllegalArgumentException`
+- Not enough money throws `InsufficientFundsException`. A transfer of the whole balance is allowed
+
+**Task 2:** nothing new. The checks use `readBalance` and `writeBalance`.
+
+**Task 3**
+- `public static BigDecimal lockAndRead(Connection c, String id) throws SQLException`: the
+  `SELECT ... FOR UPDATE` read
+
+**Task 4**
+- `public record Versioned(BigDecimal balance, int version)`, inside `Transfers`
+- `public static Versioned readVersioned(Connection c, String id) throws SQLException`
+- `public static boolean writeIfVersion(Connection c, String id, BigDecimal balance, int expectedVersion) throws SQLException`:
+  the conditional `UPDATE` that also adds 1 to `version`. Returns `true` when it changed the row
+- A second constructor, `Transfers(Database db, int maxOptimisticAttempts)` (package-private is
+  fine), so a check can set the retry budget to 1. When the attempts run out, `transferOptimistic`
+  throws `IllegalStateException` with a message containing `gave up after <attempts>`
+- A transfer adds 1 to the version of both rows
+
+**Task 5**
+- `public void transferOneStatement(String fromId, String toId, BigDecimal amount)`. The skeleton
+  does not have it, so `-Dcheck=5` only compiles once you add it
 
 ---
 

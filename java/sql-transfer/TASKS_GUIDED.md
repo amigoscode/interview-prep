@@ -289,6 +289,24 @@ later task adds one constant and one `case` line, and gets eight more checks for
 11 tests: 3 in `Story1Naive`, 8 in `EveryVariant` (8 rules × 1 variant). (The `0` line is the
 outer `TransfersTest` class itself: its tests are all in the nested classes.)
 
+### Check it
+
+The official checks for this task are the worked solution's own tests, kept in `checks/1`. They
+only run when you ask for them:
+
+```bash
+./mvnw test -Dcheck=1
+```
+
+```
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.602 s -- in com.amigoscode.sqltransfer.Task1NaiveTransferCheck
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
+The same 11 as your `TransfersTest`: the 3 naive tests and the 8 input rules. The checks for Tasks 3,
+4 and 5 run the same 8 rules against their own variant.
+
 ### What to take away
 
 - A transaction makes the debit and the credit succeed or fail together. That is atomicity.
@@ -447,6 +465,18 @@ whole transaction.
 
 So "which isolation level fixes the lost update?" has a precise answer: `REPEATABLE READ` turns it
 into an error your application has to retry. Tasks 3 to 5 fix it at `READ COMMITTED` instead.
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=2
+```
+
+```
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.529 s -- in com.amigoscode.sqltransfer.Task2LostUpdateCheck
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### Make it worse (optional, 5 min)
 
@@ -808,6 +838,19 @@ application rolls back and retries. Better: never create the cycle. `pessimistic
 locks the lower id first, so two transfers can never hold the rows in opposite orders. The
 four-thread test proves it: transfers in both directions, no deadlock.
 
+### Check it
+
+```bash
+./mvnw test -Dcheck=3
+```
+
+```
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.821 s -- in com.amigoscode.sqltransfer.Task3PessimisticCheck
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.371 s -- in com.amigoscode.sqltransfer.Task3RowLocksCheck
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
 ### What to take away
 
 - `SELECT ... FOR UPDATE` takes the lock at the read and holds it until commit.
@@ -1130,6 +1173,19 @@ rarely contended.** A hot account, like a merchant receiving thousands of paymen
 
 Put `backOff(attempt);` back.
 
+### Check it
+
+```bash
+./mvnw test -Dcheck=4
+```
+
+```
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.040 s -- in com.amigoscode.sqltransfer.Task4OptimisticCheck
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.679 s -- in com.amigoscode.sqltransfer.Task4VersionConflictCheck
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
 ### What to take away
 
 - No lock is held between the read and the write. Readers never wait.
@@ -1332,6 +1388,19 @@ The naive transfer has the same problem. Run it from four threads in **both** di
 threads A → B, two B → A) and it usually fails with `Deadlock detected` before it can lose
 money, because it writes from-then-to, so opposite transfers write in opposite
 orders.
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=5
+```
+
+```
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.795 s -- in com.amigoscode.sqltransfer.Task5OneStatementCheck
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.427 s -- in com.amigoscode.sqltransfer.Task5NoGapCheck
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### When to use which
 
