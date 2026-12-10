@@ -84,7 +84,7 @@
     <profile>
       <id>check-one-task</id>
       <activation>
-        <property><name>check</name><value>!all</value></property>
+        <property><name>check</name></property>
       </activation>
       <build>
         <plugins>
