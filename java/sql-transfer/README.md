@@ -9,7 +9,14 @@ compatibility mode. Everything transfers to Postgres one to one (the SQL is the 
 error messages differ. `Database.java` and the `TwoSessions` test helper are given: they are the
 environment. You write the transfer variants and the tests that prove what each one does.
 
-Time box: **one evening**, and take a page of notes. Those notes become your Q&A answers.
+Two ways to work through it:
+
+- **Challenge:** [`INTERVIEW_TASKS.md`](INTERVIEW_TASKS.md). The stories and acceptance criteria
+  only; you design the code and the tests. Budget one evening.
+- **Guided:** [`TASKS_GUIDED.md`](TASKS_GUIDED.md). The same five tasks, step by step: the code,
+  the tests, the output you should see and why. About two hours.
+
+Either way, take a page of notes. Those notes become your Q&A answers.
 
 
 ## Tech Stack
