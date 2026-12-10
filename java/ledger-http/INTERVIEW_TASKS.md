@@ -6,6 +6,11 @@ Stuck, or short on time? The same task number in [`TASKS_GUIDED.md`](TASKS_GUIDE
 code, the tests, the expected output and the explanation, step by step. Guided, the four tasks and
 the questions take about two hours.
 
+Done with a task? `./mvnw test -Dcheck=1` (or `2`, `3`, `4`, `all`) runs the official checks for it:
+the worked solution's tests, kept in `checks/`. Write your own tests first; the checks are there to
+catch what yours missed. [What the checks expect](#what-the-checks-expect), at the end of this file,
+lists the few names they rely on.
+
 ---
 
 ## Task 1: Accounts Endpoint (30 min)
@@ -76,3 +81,37 @@ and does not move money twice.*
 ## Tips for Interviewers
 
 - The trap is business rules leaking into handlers. Ask where "amount must be positive" lives.
+
+## What the checks expect
+
+The checks build your app with `new LedgerApp(ledger).javalin()` and start it themselves, so
+`javalin()` must return the app without starting it, as in the skeleton. Most checks pass in a
+mocked `Ledger`; the others use a real `new Ledger()`, your copy from the `ledger` project.
+
+**All tasks**
+- `AccountNotFoundException(String accountId)` and `InsufficientFundsException(String accountId)`
+  in `com.amigoscode.ledger`, unchecked. The checks create them to make the mocked ledger throw.
+
+**Task 1**
+- `POST /accounts` calls `ledger.open(id, new BigDecimal(openingBalance))` and returns 201.
+- `GET /accounts/{id}` returns 200 and `{"id":"A","balance":"100.00"}`, the balance from
+  `ledger.balance(id)` written with `toPlainString()`.
+- `AccountNotFoundException` is 404. `IllegalArgumentException` (a duplicate id) is 400.
+
+**Task 2**
+- `POST /transfers` calls `ledger.transfer(from, to, new BigDecimal(amount))` and returns 200.
+- `InsufficientFundsException` is 422. The error body contains the exception's message.
+- An amount that is not a number, or is missing, is 400. A negative amount goes to the ledger,
+  which throws `IllegalArgumentException`, and that is 400.
+
+**Task 3**
+- A body that is not JSON (`not json`, an empty body, `"amount":{}`) is 400, and the ledger is
+  never called.
+
+**Task 4**
+- A non-blank `Idempotency-Key` header calls `ledger.transfer(key, from, to, amount)`, which returns
+  the `TransferReceipt` record from the `ledger` project:
+  `TransferReceipt(String idempotencyKey, boolean succeeded, String reason)`.
+- `succeeded()` true is 200, and the body contains `"idempotencyKey":"<the key>"`.
+- `succeeded()` false is 422, and the body contains `reason()`.
+- A blank header counts as no key: the plain `transfer(from, to, amount)` is called.

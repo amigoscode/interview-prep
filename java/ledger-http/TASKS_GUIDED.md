@@ -273,6 +273,21 @@ curl -s -w ' %{http_code}\n' -X POST localhost:7070/accounts -H 'Content-Type: a
 Every error has a JSON body and the right code, and not one handler has a `try`. The negative
 balance is refused by the ledger, not by the handler. Stop the app before you go on.
 
+### Check it
+
+The official checks for this task are the worked solution's own tests, kept in `checks/1`. They
+only run when you ask for them, and they start the app on a free port themselves:
+
+```bash
+./mvnw test -Dcheck=1
+```
+
+```
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.335 s -- in com.amigoscode.ledgerhttp.Task1AccountsEndpointCheck
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
 ### What to take away
 
 - Thin handler: parse, call the ledger, answer. The rules stay in the ledger.
@@ -443,6 +458,18 @@ curl -s -w ' %{http_code}\n' -X POST localhost:7070/transfers -H 'Content-Type: 
 Look at `transfer` again: it has no `if`. "Amount must be positive", "not the same account", "enough
 money" and "account exists" all come from the ledger. That is the trap the interviewer is
 watching for (see "Tips for Interviewers" in `INTERVIEW_TASKS.md`). Stop the app.
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=2
+```
+
+```
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.180 s -- in com.amigoscode.ledgerhttp.Task2TransfersEndpointCheck
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### What to take away
 
@@ -705,6 +732,21 @@ expected: 400
 ```
 
 The first request gets a 500. Put it back.
+
+### Check it
+
+Your handler tests are the work in this task, and no check can grade them. The one check here is
+the rule they must prove: a malformed body is 400 and never reaches the ledger.
+
+```bash
+./mvnw test -Dcheck=3
+```
+
+```
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.324 s -- in com.amigoscode.ledgerhttp.Task3HandlerTestsCheck
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### What to take away
 
@@ -976,6 +1018,18 @@ same Postgres database as the balances, in the **same transaction** as the trans
 constraint on the key: two racing retries cannot both insert it. Or use Redis (`SET key value NX
 EX 86400`). Either way give keys a TTL, for example 24 hours: a client retries within seconds or
 minutes, not next month.
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=4
+```
+
+```
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.014 s -- in com.amigoscode.ledgerhttp.Task4IdempotentTransfersCheck
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### What to take away
 
