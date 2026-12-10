@@ -3,15 +3,14 @@
 @merchantB = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJwcmFjdGljZS1pZHAiLCJzdWIiOiJtZXJjaGFudC1iLWFwaSIsIm1lcmNoYW50X2lkIjoibWVyY2hhbnQtYiIsInNjb3BlIjoidHJhbnNhY3Rpb25zOnJlYWQgdHJhbnNhY3Rpb25zOndyaXRlIn0.xkMMr6x6Sewu58XpXgosmwDH6EQaZg26785-13WpqQw
 @merchantBReadOnly = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJwcmFjdGljZS1pZHAiLCJzdWIiOiJtZXJjaGFudC1iLWFwaSIsIm1lcmNoYW50X2lkIjoibWVyY2hhbnQtYiIsInNjb3BlIjoidHJhbnNhY3Rpb25zOnJlYWQifQ.vlOal5dFQaX7-8VCQjBxZCuo6EC13Rl27dDBJzjyUh4
 
-### Create a transaction
+### Create a transaction (amount in minor units: 2550 is 25.50 EUR; the merchant comes from the token)
 POST {{host}}/api/v1/transactions/create
 Authorization: Bearer {{merchantA}}
 Content-Type: application/json
 
 {
-  "merchantId": "merchant-a",
   "reference": "order-3001",
-  "amount": 25.50,
+  "amount": 2550,
   "currency": "EUR",
   "cardNumber": "4111111111111111",
   "cardHolder": "Test Holder One",
@@ -22,8 +21,8 @@ Content-Type: application/json
 GET {{host}}/api/v1/transactions/1
 Authorization: Bearer {{merchantA}}
 
-### List a merchant's transactions
-GET {{host}}/api/v1/transactions?merchantId=merchant-a
+### List the caller's transactions
+GET {{host}}/api/v1/transactions?status=CAPTURED
 Authorization: Bearer {{merchantA}}
 
 ### Search by reference
@@ -34,13 +33,18 @@ Authorization: Bearer {{merchantA}}
 POST {{host}}/api/v1/transactions/1/capture
 Authorization: Bearer {{merchantA}}
 
-### Refund
-POST {{host}}/api/v1/transactions/3/refund?amount=20.00&reason=customer%20request
+### Refund (minor units; retry with the same Idempotency-Key to get the first refund back)
+POST {{host}}/api/v1/transactions/3/refund
 Authorization: Bearer {{merchantA}}
+Content-Type: application/json
+Idempotency-Key: refund-order-1003-1
+
+{"amount": 2000, "reason": "customer request"}
 
 ### Void
-GET {{host}}/api/v1/transactions/5/void
+POST {{host}}/api/v1/transactions/5/void
 Authorization: Bearer {{merchantB}}
 
 # curl example:
-# curl -X POST "http://localhost:8081/api/v1/transactions/3/refund?amount=20.00" -H "Authorization: Bearer <token>"
+# curl -X POST http://localhost:8081/api/v1/transactions/3/refund -H "Authorization: Bearer <token>" \
+#   -H "Content-Type: application/json" -H "Idempotency-Key: k1" -d '{"amount": 2000}'

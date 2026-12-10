@@ -42,8 +42,8 @@ it.
 docker compose up -d
 ```
 
-Without a broker the app still starts and answers, and each write waits about two seconds for the
-broker before it gives up.
+Without a broker the app still starts and answers. Writes do not wait for it: events stay in the
+outbox table and the relay retries every two seconds (see `SOLUTION.md`).
 
 ### Call the API
 

@@ -1,15 +1,17 @@
 package com.interview.transaction.domain;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
+/**
+ * One refund of a transaction. The idempotency key is unique per merchant (V3), so a retried refund
+ * finds the first one instead of refunding twice.
+ */
 @Entity
 @Table(name = "refunds")
 public class Refund {
@@ -18,23 +20,49 @@ public class Refund {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
-  @JsonIgnore
-  @ManyToOne
-  @JoinColumn(name = "transaction_id")
-  private Transaction transaction;
+  @Column(nullable = false, updatable = false)
+  private Long transactionId;
 
-  private double amount;
+  @Column(nullable = false, updatable = false)
+  private String merchantId;
+
+  @Column(nullable = false, updatable = false)
+  private long amount;
+
+  @Column(updatable = false)
   private String reason;
-  private LocalDateTime createdAt;
+
+  @Column(updatable = false)
+  private String idempotencyKey;
+
+  @Column(nullable = false, updatable = false)
+  private Instant createdAt;
+
+  protected Refund() {
+    // for JPA
+  }
+
+  public static Refund of(Transaction transaction, long amount, String reason, String idempotencyKey, Instant now) {
+    Refund refund = new Refund();
+    refund.transactionId = transaction.getId();
+    refund.merchantId = transaction.getMerchantId();
+    refund.amount = amount;
+    refund.reason = reason;
+    refund.idempotencyKey = idempotencyKey;
+    refund.createdAt = now;
+    return refund;
+  }
+
+  /** True when a retry with the same key asks for the same refund. */
+  public boolean sameRequestAs(long otherTransactionId, long otherAmount) {
+    return transactionId == otherTransactionId && amount == otherAmount;
+  }
 
   public Long getId() { return id; }
-  public void setId(Long id) { this.id = id; }
-  public Transaction getTransaction() { return transaction; }
-  public void setTransaction(Transaction transaction) { this.transaction = transaction; }
-  public double getAmount() { return amount; }
-  public void setAmount(double amount) { this.amount = amount; }
+  public Long getTransactionId() { return transactionId; }
+  public String getMerchantId() { return merchantId; }
+  public long getAmount() { return amount; }
   public String getReason() { return reason; }
-  public void setReason(String reason) { this.reason = reason; }
-  public LocalDateTime getCreatedAt() { return createdAt; }
-  public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+  public String getIdempotencyKey() { return idempotencyKey; }
+  public Instant getCreatedAt() { return createdAt; }
 }
