@@ -36,6 +36,20 @@ Plain Java, no framework, own IDE, JUnit and Mockito: the usual interview setup.
 The starter test is green; the first real test is marked `@Disabled("story 1: remove this line to
 begin")`. Removing that line is how you start.
 
+## Check Your Work
+
+`checks/` holds the official checks: the worked solution's own tests, one folder per task. They
+stay out of `./mvnw test` so they don't give the answers away. Write your own tests first, then:
+
+```bash
+./mvnw test -Dcheck=1      # the checks for Task 1 (2 to 5 for the others)
+./mvnw test -Dcheck=all    # every check
+```
+
+The checks call a few names the skeleton does not have yet, such as `size()`,
+`NoInstancesException`, `SelectionStrategy` and `RoundRobinSelection`. The full list is under
+[What the checks expect](INTERVIEW_TASKS.md#what-the-checks-expect).
+
 ## How the Interview Runs
 
 One user story at a time, in the chat. Finish it with tests, say "done", get the next one. Open

@@ -8,6 +8,11 @@ Stuck, or short on time? The same task number in [`TASKS_GUIDED.md`](TASKS_GUIDE
 code, the tests, the expected output and the explanation, step by step. Guided, the five tasks take
 about an hour and a half. Then do it again here, against the clock.
 
+Done with a task? `./mvnw test -Dcheck=1` (or `2` to `5`, or `all`) runs the official checks for it:
+the worked solution's tests, kept in `checks/`. Write your own tests first; the checks are there to
+catch what yours missed. They call a few names the stories leave open: see
+[What the checks expect](#what-the-checks-expect).
+
 ---
 
 ## Task 1: Register (6 min)
@@ -91,6 +96,22 @@ through all addresses in registration order and wrap around.*
   saying when you would switch to a `ReadWriteLock` or `CopyOnWriteArraySet` is the point
 
 ---
+
+## What the checks expect
+
+The checks are plain JUnit tests in package `com.amigoscode.lb`. Besides what the skeleton already
+has (`new LoadBalancer(capacity)`, `register`, `unregister`, `get`), they call:
+
+- **Task 1:** `int size()` on `LoadBalancer`. A capacity of 0 or less throws
+  `IllegalArgumentException`. `register(null)` throws `NullPointerException`.
+- **Task 3:** `get()` on an empty balancer throws `NoInstancesException`, an unchecked exception
+  you write. `new LoadBalancer(capacity)` picks at random.
+- **Task 4:** an interface `SelectionStrategy` with `String select(List<String> addresses)`, a class
+  `RoundRobinSelection` with a public no-argument constructor, and a second constructor
+  `new LoadBalancer(int capacity, SelectionStrategy strategy)`. A `null` strategy throws
+  `NullPointerException`. The counter wrap-around is not in the checks: it needs 2^31 calls. Test it
+  yourself by starting the counter near `Integer.MAX_VALUE`.
+- **Task 5:** nothing new.
 
 ## Questions to Ask Afterwards
 

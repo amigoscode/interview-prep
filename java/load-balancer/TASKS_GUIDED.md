@@ -203,6 +203,21 @@ Expecting value to be false but was true
 A `List` happily holds the same address twice, so `add` returns `true` and the duplicate gets in.
 Put the `LinkedHashSet` line back and run the tests again: 5 green.
 
+### Check it
+
+The official checks for this task are the worked solution's own tests, kept in `checks/1`. They
+only run when you ask for them:
+
+```bash
+./mvnw test -Dcheck=1
+```
+
+```
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.173 s -- in com.amigoscode.lb.Task1RegisterCheck
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
 ### What to take away
 
 - Expected outcomes ("full", "already there") are return values. Programming errors throw.
@@ -266,6 +281,18 @@ remove, and a second remove of the same address.
 [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.589 s -- in com.amigoscode.lb.LoadBalancerTest$Story1Register
 [INFO] Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.814 s -- in com.amigoscode.lb.LoadBalancerTest
 [INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=2
+```
+
+```
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.052 s -- in com.amigoscode.lb.Task2UnregisterCheck
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
 ```
 
@@ -434,6 +461,18 @@ About 7,500, 7,500 and 15,000. `randomEventuallyReturnsEveryAddress` still passe
 did come back. "Eventually returns each one" and "returns each one equally" are different claims,
 and only the second test checks the one the interviewer asked about. Put the original `return` line
 back.
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=3
+```
+
+```
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.114 s -- in com.amigoscode.lb.Task3GetCheck
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### What to take away
 
@@ -707,6 +746,18 @@ There is the negative index. Put `Math.floorMod` back.
 With `floorMod`, the six calls around the wrap return `c, a, b, b, c, a` (we printed them). `b` gets
 one extra turn, once every 4 billion calls, because 2^32 is not a multiple of 3. Nobody will
 notice. An `IndexOutOfBoundsException` in production, everyone notices.
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=4
+```
+
+```
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.062 s -- in com.amigoscode.lb.Task4StrategyCheck
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### What to take away
 
@@ -1053,6 +1104,18 @@ correct when it is used without that lock.
   check would still need a lock.
 - **`ConcurrentHashMap.newKeySet()`**: no `ConcurrentModificationException`, but no order (round
   robin breaks) and still a check-then-act on capacity.
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=5
+```
+
+```
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.531 s -- in com.amigoscode.lb.Task5ManyThreadsCheck
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### What to take away
 
