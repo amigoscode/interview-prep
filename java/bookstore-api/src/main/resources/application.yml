@@ -26,5 +26,12 @@ spring:
     init:
       mode: always
 
+  data:
+    web:
+      pageable:
+        # Page<T> is written as {"content": [...], "page": {size, number, totalElements, totalPages}}:
+        # a stable JSON shape instead of serializing PageImpl's internals.
+        serialization-mode: via-dto
+
 server:
   port: 8080

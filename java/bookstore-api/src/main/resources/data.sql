@@ -34,7 +34,32 @@ INSERT INTO reviews (id, reviewer_name, content, rating, created_at, book_id) VA
 INSERT INTO reviews (id, reviewer_name, content, rating, created_at, book_id) VALUES (14, 'Noah Clark', 'The social commentary is sharp and still resonates.', 4, '2024-08-10T16:00:00', 9);
 INSERT INTO reviews (id, reviewer_name, content, rating, created_at, book_id) VALUES (15, 'Olivia Hall', 'A beautiful story about love and good sense. Underrated compared to Pride and Prejudice.', 4, '2024-08-15T09:30:00', 10);
 
+-- Categories (Task 13)
+INSERT INTO categories (id, name, description) VALUES (1, 'Classics', 'Books that have stood the test of time.');
+INSERT INTO categories (id, name, description) VALUES (2, 'Award Winners', 'Winners of major literary prizes.');
+INSERT INTO categories (id, name, description) VALUES (3, 'Political', 'Books about power, society and the state.');
+INSERT INTO categories (id, name, description) VALUES (4, 'Young Readers', 'Suitable for younger readers.');
+INSERT INTO categories (id, name, description) VALUES (5, 'Series', 'Part of a series of books.');
+
+-- Book categories (Task 13)
+INSERT INTO book_categories (book_id, category_id) VALUES (1, 1);
+INSERT INTO book_categories (book_id, category_id) VALUES (1, 3);
+INSERT INTO book_categories (book_id, category_id) VALUES (2, 1);
+INSERT INTO book_categories (book_id, category_id) VALUES (2, 3);
+INSERT INTO book_categories (book_id, category_id) VALUES (3, 4);
+INSERT INTO book_categories (book_id, category_id) VALUES (3, 5);
+INSERT INTO book_categories (book_id, category_id) VALUES (4, 4);
+INSERT INTO book_categories (book_id, category_id) VALUES (4, 5);
+INSERT INTO book_categories (book_id, category_id) VALUES (5, 1);
+INSERT INTO book_categories (book_id, category_id) VALUES (5, 2);
+INSERT INTO book_categories (book_id, category_id) VALUES (7, 2);
+INSERT INTO book_categories (book_id, category_id) VALUES (7, 5);
+INSERT INTO book_categories (book_id, category_id) VALUES (8, 5);
+INSERT INTO book_categories (book_id, category_id) VALUES (9, 1);
+INSERT INTO book_categories (book_id, category_id) VALUES (10, 1);
+
 -- Reset identity sequences so new inserts get IDs after seeded data
 ALTER TABLE authors ALTER COLUMN id RESTART WITH 6;
 ALTER TABLE books ALTER COLUMN id RESTART WITH 11;
 ALTER TABLE reviews ALTER COLUMN id RESTART WITH 16;
+ALTER TABLE categories ALTER COLUMN id RESTART WITH 6;
