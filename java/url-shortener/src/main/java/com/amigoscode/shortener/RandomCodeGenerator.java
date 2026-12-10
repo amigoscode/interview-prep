@@ -1,6 +1,7 @@
 package com.amigoscode.shortener;
 
 import java.security.SecureRandom;
+import java.util.Objects;
 import java.util.Random;
 
 /** Random 8-character codes. Collisions are possible in theory; the shortener retries. */
@@ -15,7 +16,8 @@ public final class RandomCodeGenerator implements CodeGenerator {
     }
 
     public RandomCodeGenerator(Random random, int length) {
-        this.random = random;
+        if (length < 1) throw new IllegalArgumentException("length must be at least 1: " + length);
+        this.random = Objects.requireNonNull(random, "random");
         this.length = length;
     }
 

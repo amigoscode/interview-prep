@@ -17,6 +17,9 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class UrlShortener {
 
+    /** A generator that only returns taken codes would otherwise spin forever inside computeIfAbsent. */
+    static final int MAX_ATTEMPTS = 100;
+
     private final CodeGenerator generator;
     private final Map<String, String> codeByUrl = new ConcurrentHashMap<>();
     private final Map<String, String> urlByCode = new ConcurrentHashMap<>();
@@ -32,13 +35,14 @@ public final class UrlShortener {
     public String shorten(String longUrl) {
         String url = normalise(longUrl);
         return codeByUrl.computeIfAbsent(url, u -> {
-            while (true) {
+            for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
                 String code = generator.next();
                 if (urlByCode.putIfAbsent(code, u) == null) { // claim the code atomically
                     return code;
                 }
                 // a random generator collided; try again
             }
+            throw new IllegalStateException("no free code after " + MAX_ATTEMPTS + " attempts");
         });
     }
 
@@ -47,7 +51,10 @@ public final class UrlShortener {
         return Optional.ofNullable(urlByCode.get(code));
     }
 
-    /** Valid means: absolute http(s) URL with a host. Agreed with the interviewer, written down. */
+    /**
+     * Valid means: absolute http(s) URL with a host. Agreed with the interviewer, written down.
+     * Schemes are case-insensitive (RFC 3986), so HTTPS://... is accepted too.
+     */
     private static String normalise(String longUrl) {
         if (longUrl == null || longUrl.isBlank()) {
             throw new IllegalArgumentException("url must not be blank");
@@ -56,7 +63,7 @@ public final class UrlShortener {
         try {
             URI uri = new URI(trimmed);
             String scheme = uri.getScheme();
-            if (scheme == null || !(scheme.equals("http") || scheme.equals("https")) || uri.getHost() == null) {
+            if (scheme == null || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https")) || uri.getHost() == null) {
                 throw new IllegalArgumentException("not an absolute http(s) url: " + longUrl);
             }
         } catch (URISyntaxException e) {

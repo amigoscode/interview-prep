@@ -17,6 +17,7 @@ public final class Base62CounterGenerator implements CodeGenerator {
     }
 
     public Base62CounterGenerator(long start) {
+        if (start < 0) throw new IllegalArgumentException("start must not be negative: " + start); // encode(-1) is ""
         this.counter = new AtomicLong(start);
     }
 

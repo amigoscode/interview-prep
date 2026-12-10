@@ -11,8 +11,11 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.locks.LockSupport;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -23,8 +26,14 @@ class UrlShortenerConcurrencyTest {
     @Timeout(value = 20, unit = TimeUnit.SECONDS)
     void twentyThreadsShorteningTheSameUrlCreateExactlyOneCode() throws Exception {
         AtomicInteger generated = new AtomicInteger();
-        CodeGenerator counting = () -> "c" + generated.incrementAndGet();
-        UrlShortener s = new UrlShortener(counting);
+        // A real generator can be slow (a database sequence, an id service). 20 ms here makes the
+        // gap in a get-then-put version wide enough that this test catches it every time.
+        CodeGenerator slowCounting = () -> {
+            int n = generated.incrementAndGet();
+            LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(20));
+            return "c" + n;
+        };
+        UrlShortener s = new UrlShortener(slowCounting);
 
         ExecutorService pool = Executors.newFixedThreadPool(20);
         CountDownLatch start = new CountDownLatch(1);
@@ -62,5 +71,42 @@ class UrlShortenerConcurrencyTest {
         }
         for (Future<?> task : tasks) task.get();
         pool.shutdown();
+    }
+
+    /**
+     * Half the time the generator offers the newest code again, so two threads with different
+     * URLs keep racing for the same code. putIfAbsent lets exactly one of them claim it; the
+     * other retries. The coin flip stops one thread from always being the one that loses.
+     */
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.SECONDS)
+    void differentUrlsRacingForTheSameCodeNeverShareIt() throws Exception {
+        AtomicLong newest = new AtomicLong();
+        CodeGenerator oftenRepeats = () ->
+            "c" + (ThreadLocalRandom.current().nextBoolean() ? newest.get() : newest.incrementAndGet());
+        UrlShortener s = new UrlShortener(oftenRepeats);
+        ExecutorService pool = Executors.newFixedThreadPool(8);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<List<String>>> results = new ArrayList<>();
+        for (int t = 0; t < 8; t++) {
+            int thread = t;
+            results.add(pool.submit(() -> {
+                start.await();
+                List<String> codes = new ArrayList<>();
+                for (int i = 0; i < 2_000; i++) codes.add(s.shorten("https://example.com/" + thread + "/" + i));
+                return codes;
+            }));
+        }
+        start.countDown();
+        Set<String> distinct = new HashSet<>();
+        for (int t = 0; t < 8; t++) {
+            List<String> codes = results.get(t).get();
+            for (int i = 0; i < codes.size(); i++) {
+                assertThat(s.expand(codes.get(i))).contains("https://example.com/" + t + "/" + i);
+                distinct.add(codes.get(i));
+            }
+        }
+        pool.shutdown();
+        assertThat(distinct).hasSize(8 * 2_000);
     }
 }
