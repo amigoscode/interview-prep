@@ -9,6 +9,11 @@ Stuck, or short on time? The same task number in [`TASKS_GUIDED.md`](TASKS_GUIDE
 code, the tests, the expected output and the explanation, step by step. Guided, the four tasks take
 about 1 hour 45 minutes.
 
+Done with a task? `./mvnw test -Dcheck=1` (or `2`, `3`, `4`, `all`) runs the official checks for it:
+the worked solution's tests, kept in `checks/`. Write your own tests first; the checks are there to
+catch what yours missed. They call the classes and methods already in the skeleton, plus the few
+choices listed under [What the checks expect](#what-the-checks-expect).
+
 ---
 
 ## Task 1: Nearest K Riders (12 min) (predicted)
@@ -100,6 +105,42 @@ completes.*
 - Never lock two riders at once. If you ever must, take the locks in a fixed order (by rider id)
   to avoid a lock-ordering deadlock
 - Check-then-act (`if (!busy) busy = true`) is the bug this story exists to catch
+
+---
+
+## What the checks expect
+
+The checks use only the classes and methods already in the skeleton. Where the tasks leave a
+choice open, the checks expect this:
+
+- **Task 1**
+  - `distanceKmTo` uses an Earth radius of 6,371 km. Haversine and equirectangular both pass, as
+    long as the longitude difference goes the short way round the 180th meridian.
+  - `new Location(lat, lon)` throws `IllegalArgumentException` for a latitude outside [-90, 90], a
+    longitude outside [-180, 180], or `NaN`.
+  - `new Rider(id, location)` throws `IllegalArgumentException` for a blank id and
+    `NullPointerException` for a `null` location.
+  - `NearestRiders.find` throws `IllegalArgumentException` for a negative K and
+    `NullPointerException` for a `null` restaurant.
+- **Task 2**
+  - `new Shift(start, end)` throws `IllegalArgumentException` unless start is before end, and
+    `NullPointerException` for a `null` time. `Shift` stays a record, so two equal shifts are equal.
+  - `ShiftSchedule` has a no-argument constructor. `addShift` throws `IllegalArgumentException`
+    for a blank rider id. `shiftsOf` an unknown rider is an empty list.
+  - `Dispatcher` reads the time of day as `LocalTime.now(clock)`, in the clock's own zone.
+    `nearestAvailable` returns riders closest first.
+- **Task 3**
+  - `new Order(id, restaurant)` throws `IllegalArgumentException` for a blank id.
+  - `new Dispatcher(riders, schedule, clock)` throws `IllegalArgumentException` for two riders with
+    the same id and `NullPointerException` for a `null` clock. `assign(null)` throws
+    `NullPointerException`.
+  - Assigning an order id that is still assigned throws `IllegalStateException`.
+  - `isBusy` throws `IllegalArgumentException` for a rider id the dispatcher does not know.
+  - `riderFor(orderId)` is empty once the order is completed, and for an order that got
+    `NoRiderAvailable`.
+- **Task 4**
+  - When the same order arrives on 8 threads at once, one thread gets `Assigned` and the other 7
+    get `IllegalStateException`, as in Task 3.
 
 ---
 

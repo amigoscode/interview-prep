@@ -469,6 +469,21 @@ Four riders at the same spot arrive in the order `c`, `d`, `b`, `a`. K is 3. The
 first one in: `c`. When `a` arrives, it is better than the head, so `c` is thrown out instead of `d`.
 The final sort cannot bring `c` back: it is already gone. **Undo the change.**
 
+### Check it
+
+The official checks for this task are the worked solution's own tests, kept in `checks/1`. They
+only run when you ask for them:
+
+```bash
+./mvnw test -Dcheck=1
+```
+
+```
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.113 s -- in com.amigoscode.dispatch.Task1NearestRidersCheck
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
 ### What to take away
 
 - "Top K" means a **bounded heap of size K, ordered worst-first**. Say O(n log K) and why.
@@ -1058,6 +1073,18 @@ The rider helpers and `riderIdOf` are for Task 3.
 [INFO] Tests run: 32, Failures: 0, Errors: 0, Skipped: 0
 ```
 
+### Check it
+
+```bash
+./mvnw test -Dcheck=2
+```
+
+```
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.151 s -- in com.amigoscode.dispatch.Task2RiderShiftsCheck
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
 ### What to take away
 
 - Merge intervals: **sort by start, then fold**. Say O(n log n), and say "touching counts as
@@ -1344,6 +1371,18 @@ and returns `true`, but the slot keeps the old object, so the rider stays busy f
 test passed, because Java reuses the same object for the same string literal. In production the
 order id comes from a JSON request or a database row, so it is always a new object. **Undo the
 change.**
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=3
+```
+
+```
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.153 s -- in com.amigoscode.dispatch.Task3AssignmentCheck
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### What to take away
 
@@ -1695,6 +1734,18 @@ per-rider `compareAndSet` only makes two threads compete when they want the **sa
 If you ever must lock two riders at once (for example, to swap their orders), take the locks in a
 fixed order, by rider id. Two threads that lock A then B, and B then A, can each wait for the
 other forever.
+
+### Check it
+
+```bash
+./mvnw test -Dcheck=4
+```
+
+```
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.415 s -- in com.amigoscode.dispatch.Task4ManyThreadsCheck
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
 
 ### What to take away
 
