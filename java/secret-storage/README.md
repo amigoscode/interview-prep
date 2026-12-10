@@ -50,8 +50,9 @@ export ADMIN_PASSWORD_HASH='<paste the hash>'
 ```
 
 Use **single quotes**, and do not `source .env`: a bcrypt hash is full of `$`, and the shell expands
-them. `$2y$12$abc...` quietly becomes `y2bashabc...`. If that happens the app refuses to start with
-`must be a bcrypt hash` rather than rejecting every login.
+them. In bash, `$2y$12$dFuRw9Lmo...` quietly becomes `y2`: `$2`, `$1` and `$dFuRw9Lmo` are read as
+variables, and none is set. If that happens the app refuses to start with `must be a bcrypt hash`
+rather than rejecting every login.
 
 The app starts on **http://localhost:8080** and asks for credentials.
 
@@ -141,7 +142,8 @@ secret-storage/
     │       └── application.yml             ← no secret, only ${ADMIN_PASSWORD_HASH}
     └── test/java/com/amigoscode/interview/
         └── security/
-            ├── AuthenticationTest.java     ← real HTTP: 401 / 200 / malformed headers
+            ├── AuthenticationTest.java     ← real HTTP: 401 / 200 / malformed headers / no session
+            ├── NonAsciiPasswordTest.java   ← the header is decoded as UTF-8
             └── StartupValidationTest.java  ← missing or plaintext value stops startup
 ```
 

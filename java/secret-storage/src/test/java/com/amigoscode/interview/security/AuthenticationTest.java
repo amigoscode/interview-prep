@@ -78,12 +78,6 @@ class AuthenticationTest {
     }
 
     @Test
-    void nonAsciiPasswordIsDecodedAsUtf8() throws Exception {
-        // Wrong password, but it must be decoded and rejected cleanly whatever the platform charset.
-        assertThat(get("/", basic("admin:pässwörd")).statusCode()).isEqualTo(401);
-    }
-
-    @Test
     void anyOtherPathIsPrivateByDefault() throws Exception {
         assertThat(get("/anything", null).statusCode()).isEqualTo(401);
     }
@@ -93,6 +87,14 @@ class AuthenticationTest {
         HttpResponse<String> response = get("/", basic("admin:test-password"));
 
         assertThat(response.headers().firstValue("Set-Cookie")).isEmpty();
+    }
+
+    // Without STATELESS, Spring Security saves every rejected request in a new HTTP session, so
+    // anyone can make the server hold one session per request without knowing a password.
+    @Test
+    void noSessionIsCreatedForARejectedRequest() throws Exception {
+        assertThat(get("/", null).headers().firstValue("Set-Cookie")).isEmpty();
+        assertThat(get("/", basic("admin:wrong")).headers().firstValue("Set-Cookie")).isEmpty();
     }
 
     private HttpResponse<String> get(String path, String authorization) throws Exception {

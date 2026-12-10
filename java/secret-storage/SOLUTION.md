@@ -50,8 +50,10 @@ Deliberately small. Every change answers one of the exposures above.
   does not reveal whether the username exists.
 - **Tests prove it.** `AuthenticationTest` drives the real server over HTTP: no credentials, wrong
   password, wrong username, the hash used as a password, malformed base64, no colon, lowercase scheme,
-  non-ASCII input, an unknown path, no session cookie. `StartupValidationTest` covers the missing and
-  plaintext cases. The tests bring their own throwaway hash and need no `.env`.
+  an unknown path, no session cookie on success or on a rejection. `NonAsciiPasswordTest` proves the
+  header is decoded as UTF-8. `StartupValidationTest` covers the missing and plaintext cases, and
+  goes through `ADMIN_PASSWORD_HASH` itself, so a value or default put back into `application.yml`
+  fails the build. The tests bring their own throwaway hash and need no `.env`.
 - **The Dockerfile.** Builds from a Maven image instead of `apt-get install maven`, caches dependencies
   in their own layer, runs the tests instead of `-DskipTests`, runs as a non-root user, and a
   `.dockerignore` keeps `.env` and `.git` (which still contains the old password) out of the build
