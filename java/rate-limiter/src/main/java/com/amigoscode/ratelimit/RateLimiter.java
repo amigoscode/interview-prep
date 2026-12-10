@@ -24,7 +24,10 @@ public final class RateLimiter {
 
     public RateLimiter(int bucketSize, double refillPerSecond, Clock clock) {
         if (bucketSize <= 0) throw new IllegalArgumentException("bucket size must be positive");
-        if (refillPerSecond < 0) throw new IllegalArgumentException("refill rate must not be negative");
+        // NaN < 0 is false, so a plain "< 0" check would let NaN through, and NaN tokens never refill.
+        if (!Double.isFinite(refillPerSecond) || refillPerSecond < 0) {
+            throw new IllegalArgumentException("refill rate must be a finite number, zero or more");
+        }
         this.bucketSize = bucketSize;
         this.refillPerSecond = refillPerSecond;
         this.clock = Objects.requireNonNull(clock, "clock");
