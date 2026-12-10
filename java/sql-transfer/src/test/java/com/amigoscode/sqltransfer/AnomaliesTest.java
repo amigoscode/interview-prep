@@ -6,7 +6,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 import java.math.BigDecimal;
+import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
@@ -103,17 +105,63 @@ class AnomaliesTest {
             Future<?> s1WantsB = s1.stepAsync(c -> Transfers.lockAndRead(c, "B"));
             Future<?> s2WantsA = s2.stepAsync(c -> Transfers.lockAndRead(c, "A"));
 
-            int failures = 0;
-            for (Future<?> f : new Future<?>[] {s1WantsB, s2WantsA}) {
-                try {
-                    f.get(20, TimeUnit.SECONDS);
-                } catch (ExecutionException e) {
-                    assertThat(e.getCause()).isInstanceOf(SQLException.class);
-                    failures++;
-                }
-            }
-            assertThat(failures).as("the database must break the cycle by failing at least one side").isGreaterThanOrEqualTo(1);
+            assertThat(failures(s1WantsB, s2WantsA)).as("the database must break the cycle by failing at least one side").isGreaterThanOrEqualTo(1);
         });
+    }
+
+    /**
+     * README lesson 1. No FOR UPDATE anywhere, still a deadlock: a plain UPDATE takes the row
+     * lock and holds it until commit. This is why the optimistic and one-statement variants also
+     * write their two rows in id order.
+     */
+    @Test
+    void plainUpdatesInOppositeOrderDeadlockToo() throws Exception {
+        TwoSessions.run(db, (s1, s2) -> {
+            s1.step(c -> Transfers.writeBalance(c, "A", new BigDecimal("90.00")));
+            s2.step(c -> Transfers.writeBalance(c, "B", new BigDecimal("10.00")));
+
+            Future<?> s1WantsB = s1.stepAsync(c -> Transfers.writeBalance(c, "B", new BigDecimal("10.00")));
+            Future<?> s2WantsA = s2.stepAsync(c -> Transfers.writeBalance(c, "A", new BigDecimal("90.00")));
+
+            assertThat(failures(s1WantsB, s2WantsA)).as("two UPDATEs in opposite order must deadlock").isGreaterThanOrEqualTo(1);
+        });
+    }
+
+    /**
+     * The answer to "which isolation level fixes it". Same script as the lost update, but at
+     * REPEATABLE READ: session 2's write targets a row that changed after its snapshot, so the
+     * database refuses it with SQLSTATE 40001 (Postgres: "could not serialize access due to
+     * concurrent update"). Nothing is lost; the application must retry the whole transaction.
+     */
+    @Test
+    void repeatableReadTurnsTheLostUpdateIntoASerializationError() throws Exception {
+        TwoSessions.run(db, (s1, s2) -> {
+            AtomicReference<BigDecimal> seen1 = new AtomicReference<>();
+            AtomicReference<BigDecimal> seen2 = new AtomicReference<>();
+            s1.step(c -> { c.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ); seen1.set(Transfers.readBalance(c, "A")); });
+            s2.step(c -> { c.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ); seen2.set(Transfers.readBalance(c, "A")); });
+
+            s1.step(c -> { Transfers.writeBalance(c, "A", seen1.get().subtract(new BigDecimal("20"))); c.commit(); });
+
+            assertThatThrownBy(() -> s2.step(c -> Transfers.writeBalance(c, "A", seen2.get().subtract(new BigDecimal("30")))))
+                .isInstanceOf(ExecutionException.class)
+                .cause().isInstanceOfSatisfying(SQLException.class, e -> assertThat(e.getSQLState()).isEqualTo("40001"));
+        });
+
+        assertThat(db.balance("A")).isEqualByComparingTo("80.00");
+    }
+
+    private static int failures(Future<?>... futures) throws Exception {
+        int failures = 0;
+        for (Future<?> f : futures) {
+            try {
+                f.get(20, TimeUnit.SECONDS);
+            } catch (ExecutionException e) {
+                assertThat(e.getCause()).isInstanceOf(SQLException.class);
+                failures++;
+            }
+        }
+        return failures;
     }
 
     /**
@@ -142,35 +190,71 @@ class AnomaliesTest {
             });
         });
         assertThat(db.balance("A")).isEqualByComparingTo("80.00");
+    }
 
-        // The full method retries on its own and lands on the right number.
-        transfers.transferOptimistic("A", "B", new BigDecimal("30.00"));
-        assertThat(db.balance("A")).isEqualByComparingTo("50.00");
+    /**
+     * Story 4, the full method under a real conflict. Session 1 is a competing writer: it has
+     * moved A from version 0 to 1 but not committed. transferOptimistic reads version 0, and its
+     * UPDATE ... WHERE version = 0 waits on session 1's row lock. When session 1 commits, the
+     * waiting UPDATE re-checks the WHERE, matches 0 rows, and the method retries from the top.
+     */
+    @Test
+    void optimisticTransferRetriesAfterARealConflictAndLandsOnTheRightBalance() throws Exception {
+        TwoSessions.run(db, (s1, s2) -> {
+            s1.step(c -> assertThat(Transfers.writeIfVersion(c, "A", new BigDecimal("80.00"), 0)).isTrue());
+
+            Future<?> transfer = CompletableFuture.runAsync(() -> transfers.transferOptimistic("A", "B", new BigDecimal("30.00")));
+            Thread.sleep(300);
+            assertThat(transfer.isDone()).as("the conditional UPDATE waits for session 1's row lock").isFalse();
+
+            s1.step(c -> c.commit());
+            transfer.get(10, TimeUnit.SECONDS);
+        });
+
+        assertThat(db.balance("A")).isEqualByComparingTo("50.00");   // 100 - 20 - 30, nothing lost
         assertThat(db.balance("B")).isEqualByComparingTo("30.00");
     }
 
-    /** Story 5. The check lives inside the UPDATE, so there is no gap for anyone to enter. */
+    /** Same conflict with a budget of one attempt: the retry is bounded and the failure leaves no trace. */
+    @Test
+    void optimisticTransferGivesUpAfterItsLastAttempt() throws Exception {
+        Transfers oneAttempt = new Transfers(db, 1);
+        TwoSessions.run(db, (s1, s2) -> {
+            s1.step(c -> assertThat(Transfers.writeIfVersion(c, "A", new BigDecimal("80.00"), 0)).isTrue());
+
+            Future<?> transfer = CompletableFuture.runAsync(() -> oneAttempt.transferOptimistic("A", "B", new BigDecimal("30.00")));
+            Thread.sleep(300);
+            assertThat(transfer.isDone()).as("the conditional UPDATE waits for session 1's row lock").isFalse();
+
+            s1.step(c -> c.commit());
+            assertThatThrownBy(() -> transfer.get(10, TimeUnit.SECONDS))
+                .cause().isInstanceOf(IllegalStateException.class).hasMessageContaining("gave up after 1");
+        });
+
+        assertThat(db.balance("A")).isEqualByComparingTo("80.00");   // only session 1's write
+        assertThat(db.balance("B")).isEqualByComparingTo("0.00");
+    }
+
+    /**
+     * Story 5. The check lives inside the UPDATE, so there is no gap for anyone to enter.
+     * Session 1 has spent 60 of A's 100 but not committed. transferOneStatement's debit waits on
+     * the row lock, then re-evaluates "balance >= 60" against the committed 40 and refuses.
+     */
     @Test
     void oneStatementTransferHasNoGapToExploit() throws Exception {
         TwoSessions.run(db, (s1, s2) -> {
-            s1.step(c -> { Transfers.naiveSteps(c, "A", "B", new BigDecimal("60.00")); }); // uncommitted: A=40 pending
-            Future<?> second = s2.stepAsync(c -> {
-                try (var ps = c.prepareStatement("update accounts set balance = balance - ? where id = ? and balance >= ?")) {
-                    ps.setBigDecimal(1, new BigDecimal("60.00")); ps.setString(2, "A"); ps.setBigDecimal(3, new BigDecimal("60.00"));
-                    assertThat(ps.executeUpdate()).as("A only had 40 left once session 1 committed").isZero();
-                }
-                c.rollback();
-            });
+            s1.step(c -> Transfers.naiveSteps(c, "A", "B", new BigDecimal("60.00"))); // uncommitted: A=40 pending
+
+            Future<?> second = CompletableFuture.runAsync(() -> transfers.transferOneStatement("A", "B", new BigDecimal("60.00")));
             Thread.sleep(300);
-            assertThat(second.isDone()).as("session 2 waits for session 1's row lock").isFalse();
+            assertThat(second.isDone()).as("the debit waits for session 1's row lock").isFalse();
+
             s1.step(c -> c.commit());
-            second.get(10, TimeUnit.SECONDS);
+            assertThatThrownBy(() -> second.get(10, TimeUnit.SECONDS))
+                .as("A only had 40 left once session 1 committed")
+                .cause().isInstanceOf(InsufficientFundsException.class);
         });
         assertThat(db.balance("A")).isEqualByComparingTo("40.00");
-    }
-
-    @Test
-    void assertJIsAvailableForTheExceptionAssertions() {
-        assertThatThrownBy(() -> { throw new InsufficientFundsException("A"); }).hasMessageContaining("A");
+        assertThat(db.balance("B")).isEqualByComparingTo("60.00");
     }
 }

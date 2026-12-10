@@ -67,6 +67,9 @@ class ConcurrentTransfersTest {
         for (Future<?> task : tasks) task.get();
         pool.shutdown();
 
-        assertThat(db.balance("A").add(db.balance("B"))).isEqualByComparingTo("2000.00");
+        // Every transfer must succeed (nobody can run dry), and both directions ran the same
+        // number of times, so each account ends exactly where it started.
+        assertThat(db.balance("A")).isEqualByComparingTo("1000.00");
+        assertThat(db.balance("B")).isEqualByComparingTo("1000.00");
     }
 }

@@ -18,16 +18,23 @@ import java.sql.SQLException;
  */
 public final class Transfers {
 
-    private static final int MAX_OPTIMISTIC_RETRIES = 20;
+    private static final int DEFAULT_MAX_OPTIMISTIC_ATTEMPTS = 20;
     private final Database db;
+    private final int maxOptimisticAttempts;
 
     public Transfers(Database db) {
+        this(db, DEFAULT_MAX_OPTIMISTIC_ATTEMPTS);
+    }
+
+    /** Lets a test make the optimistic retry give up after a known number of conflicts. */
+    Transfers(Database db, int maxOptimisticAttempts) {
         this.db = db;
+        this.maxOptimisticAttempts = maxOptimisticAttempts;
     }
 
     /** Story 1: read, check, debit, credit, commit. Correct alone, wrong under concurrency. */
     public void transferNaive(String fromId, String toId, BigDecimal amount) {
-        requirePositive(amount);
+        validate(fromId, toId, amount);
         try (Connection c = db.connect()) {
             try {
                 naiveSteps(c, fromId, toId, amount);
@@ -57,7 +64,7 @@ public final class Transfers {
      * kill one of them.
      */
     public void transferPessimistic(String fromId, String toId, BigDecimal amount) {
-        requirePositive(amount);
+        validate(fromId, toId, amount);
         try (Connection c = db.connect()) {
             try {
                 pessimisticSteps(c, fromId, toId, amount);
@@ -89,7 +96,7 @@ public final class Transfers {
      * roll back, back off briefly, and try again from the top, a bounded number of times.
      */
     public void transferOptimistic(String fromId, String toId, BigDecimal amount) {
-        requirePositive(amount);
+        validate(fromId, toId, amount);
         for (int attempt = 1; ; attempt++) {
             try (Connection c = db.connect()) {
                 try {
@@ -98,7 +105,7 @@ public final class Transfers {
                         return;
                     }
                     c.rollback();
-                    if (attempt >= MAX_OPTIMISTIC_RETRIES) {
+                    if (attempt >= maxOptimisticAttempts) {
                         throw new IllegalStateException("gave up after " + attempt + " optimistic attempts");
                     }
                     backOff(attempt);
@@ -133,7 +140,7 @@ public final class Transfers {
      * row, re-evaluates the WHERE against the current committed value, and applies the change.
      */
     public void transferOneStatement(String fromId, String toId, BigDecimal amount) {
-        requirePositive(amount);
+        validate(fromId, toId, amount);
         try (Connection c = db.connect()) {
             try {
                 // Same rule as everywhere else: rows are written in id order, because each
@@ -161,7 +168,11 @@ public final class Transfers {
             ps.setBigDecimal(1, amount);
             ps.setString(2, id);
             ps.setBigDecimal(3, amount);
-            if (ps.executeUpdate() == 0) throw new InsufficientFundsException(id);
+            if (ps.executeUpdate() == 0) {
+                // Zero rows means "too poor" or "does not exist": the WHERE cannot tell them apart.
+                readBalance(c, id); // throws for an unknown account
+                throw new InsufficientFundsException(id);
+            }
         }
     }
 
@@ -240,7 +251,14 @@ public final class Transfers {
         }
     }
 
-    private static void requirePositive(BigDecimal amount) {
+    /**
+     * A transfer to the same account is rejected up front. Every variant reads "from" and "to"
+     * as two rows; when they are the same row, the second write overwrites the first, and the
+     * pessimistic version used to turn A -> A of 30 into A + 30.
+     */
+    private static void validate(String fromId, String toId, BigDecimal amount) {
+        if (fromId == null || toId == null) throw new IllegalArgumentException("account ids are required");
+        if (fromId.equals(toId)) throw new IllegalArgumentException("cannot transfer to the same account: " + fromId);
         if (amount == null || amount.signum() <= 0) throw new IllegalArgumentException("amount must be positive");
     }
 }
