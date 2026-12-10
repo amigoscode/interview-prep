@@ -85,7 +85,10 @@ public final class Dispatcher {
         if (riderId == null) {
             return false;
         }
-        orderByRider.get(riderId).compareAndSet(orderId, null);
+        // Only this call removed the order, so the rider's slot still holds it: clear it. Not
+        // compareAndSet(orderId, null): that compares references (==), and an order id from a JSON
+        // request or a database row is an equal String but not the same object.
+        orderByRider.get(riderId).set(null);
         return true;
     }
 

@@ -148,6 +148,28 @@ class DispatcherTest {
         }
 
         @Test
+        void completeFindsTheOrderByValueNotByReference() {
+            allDay(NEAR);
+            Dispatcher dispatcher = dispatcher(NEAR);
+            dispatcher.assign(order("o1"));
+
+            assertThat(dispatcher.complete(new String("o1"))).isTrue(); // equal, but another object
+            assertThat(dispatcher.isBusy("near")).isFalse();
+        }
+
+        @Test
+        void anOrderThatFoundNoRiderCanBeAssignedLater() {
+            allDay(NEAR);
+            Dispatcher dispatcher = dispatcher(NEAR);
+            dispatcher.assign(order("o1"));
+            assertThat(dispatcher.assign(order("o2"))).isInstanceOf(NoRiderAvailable.class);
+
+            dispatcher.complete("o1");
+
+            assertThat(riderIdOf(dispatcher.assign(order("o2")))).isEqualTo("near");
+        }
+
+        @Test
         void aFailedAssignmentLeavesNoTrace() {
             Dispatcher dispatcher = dispatcher(NEAR); // no shifts
             dispatcher.assign(order("o1"));

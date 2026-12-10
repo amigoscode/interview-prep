@@ -63,6 +63,11 @@ class NearestRidersTest {
             assertThatThrownBy(() -> new Location(0, -180.1)).isInstanceOf(IllegalArgumentException.class);
             assertThatThrownBy(() -> new Location(Double.NaN, 0)).isInstanceOf(IllegalArgumentException.class);
         }
+
+        @Test
+        void acceptsThePolesAndTheAntimeridian() {
+            assertThat(new Location(90, 180).distanceKmTo(new Location(-90, -180))).isCloseTo(20_015.09, within(0.01));
+        }
     }
 
     @Nested
@@ -103,10 +108,29 @@ class NearestRidersTest {
             assertThat(ids(NearestRiders.find(riders, RESTAURANT, 3, EVERYONE))).containsExactly("a", "b", "c");
         }
 
+        /** The tie-break must live in the heap too, not only in the final sort. */
+        @Test
+        void equalDistancesKeepTheSmallestIdsWhateverTheInputOrder() {
+            List<Rider> riders = List.of(
+                    rider("c", 52.53, 13.405),
+                    rider("d", 52.53, 13.405),
+                    rider("b", 52.53, 13.405),
+                    rider("a", 52.53, 13.405));
+
+            assertThat(ids(NearestRiders.find(riders, RESTAURANT, 3, EVERYONE))).containsExactly("a", "b", "c");
+        }
+
         @Test
         void fewerAvailableThanKReturnsAllOfThem() {
             List<Rider> riders = List.of(rider("b", 52.53, 13.41), rider("a", 52.521, 13.405));
             assertThat(ids(NearestRiders.find(riders, RESTAURANT, 10, EVERYONE))).containsExactly("a", "b");
+        }
+
+        /** Size the heap by what goes into it, not by K: new PriorityQueue<>(k, ...) dies here. */
+        @Test
+        void aHugeKReturnsEveryAvailableRider() {
+            List<Rider> riders = List.of(rider("b", 52.53, 13.41), rider("a", 52.521, 13.405));
+            assertThat(ids(NearestRiders.find(riders, RESTAURANT, Integer.MAX_VALUE, EVERYONE))).containsExactly("a", "b");
         }
 
         @Test

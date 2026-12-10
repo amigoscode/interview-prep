@@ -14,11 +14,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -94,6 +96,51 @@ class DispatcherConcurrencyTest {
 
         assertThat(results).allMatch(Assigned.class::isInstance);
         assertThat(results.stream().map(r -> ((Assigned) r).rider().id()).distinct()).hasSize(30);
+    }
+
+    /**
+     * A retried "assign" event: the same order arrives on every thread at once. Each round, one
+     * thread wins, the others are told the order is already assigned, and exactly one rider is busy.
+     * A thread that claimed a rider and then lost the order must give that rider back.
+     */
+    @Test
+    @Timeout(value = 30, unit = TimeUnit.SECONDS)
+    void theSameOrderSentFromManyThreadsAtOnceIsAssignedOnce() throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(THREADS);
+        try {
+            for (int round = 0; round < 200; round++) {
+                Dispatcher dispatcher = dispatcherWithRiders(THREADS);
+                Order order = new Order("o" + round, RESTAURANT);
+                CountDownLatch start = new CountDownLatch(1);
+                List<Future<AssignmentResult>> futures = new ArrayList<>();
+                for (int t = 0; t < THREADS; t++) {
+                    futures.add(pool.submit(() -> {
+                        start.await();
+                        return dispatcher.assign(order);
+                    }));
+                }
+                start.countDown();
+
+                int assigned = 0;
+                int rejected = 0;
+                for (Future<AssignmentResult> future : futures) {
+                    try {
+                        assertThat(future.get()).isInstanceOf(Assigned.class);
+                        assigned++;
+                    } catch (ExecutionException e) {
+                        assertThat(e.getCause()).isInstanceOf(IllegalStateException.class);
+                        rejected++;
+                    }
+                }
+                long busy = IntStream.range(0, THREADS).filter(i -> dispatcher.isBusy("r" + i)).count();
+
+                assertThat(assigned).as("round %d: assigned", round).isEqualTo(1);
+                assertThat(rejected).as("round %d: rejected", round).isEqualTo(THREADS - 1);
+                assertThat(busy).as("round %d: busy riders", round).isEqualTo(1);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     @Test
