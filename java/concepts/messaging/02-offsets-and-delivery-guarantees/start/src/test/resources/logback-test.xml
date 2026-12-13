@@ -1,0 +1,17 @@
+<configuration>
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level %logger{30} - %msg%n</pattern>
+        </encoder>
+    </appender>
+    <!-- Quiet on purpose: ./check prints one line per acceptance criterion. Set to INFO to debug. -->
+    <!-- The listener container logs every simulated crash at ERROR, with a long stack trace. The
+         tests crash it on purpose, many times. -->
+    <logger name="org.springframework.kafka.listener" level="OFF"/>
+    <!-- A consumer that is stopped right after a crash or a rebalance sometimes says goodbye to a
+         group that has already forgotten it, and the client logs that at ERROR. Harmless here. -->
+    <logger name="org.apache.kafka.clients.consumer.internals.ConsumerCoordinator" level="OFF"/>
+    <root level="ERROR">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

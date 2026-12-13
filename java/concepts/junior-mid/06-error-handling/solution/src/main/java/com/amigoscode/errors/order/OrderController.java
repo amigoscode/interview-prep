@@ -1,0 +1,56 @@
+package com.amigoscode.errors.order;
+
+import jakarta.validation.Valid;
+import java.net.URI;
+import java.util.List;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+@RestController
+@RequestMapping("/api/orders")
+public class OrderController {
+
+    private final OrderService service;
+
+    public OrderController(OrderService service) {
+        this.service = service;
+    }
+
+    @GetMapping
+    public List<OrderResponse> list(@RequestParam(required = false) OrderStatus status) {
+        return service.list(status).stream().map(OrderResponse::from).toList();
+    }
+
+    @GetMapping("/{id}")
+    public OrderResponse get(@PathVariable long id) {
+        return OrderResponse.from(service.get(id));
+    }
+
+    @PostMapping
+    public ResponseEntity<OrderResponse> create(@Valid @RequestBody OrderRequest request) {
+        Order order = service.create(request);
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(order.getId())
+                .toUri();
+        return ResponseEntity.created(location).body(OrderResponse.from(order));
+    }
+
+    @PostMapping("/{id}/cancel")
+    public OrderResponse cancel(@PathVariable long id) {
+        return OrderResponse.from(service.cancel(id));
+    }
+
+    /** For the reporting screen. With status=CANCELLED it hits the bug in OrderService.averageTotal. */
+    @GetMapping("/average-total")
+    public AverageTotal averageTotal(@RequestParam OrderStatus status) {
+        return service.averageTotal(status);
+    }
+}

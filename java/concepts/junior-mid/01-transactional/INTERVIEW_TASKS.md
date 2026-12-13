@@ -357,7 +357,7 @@ Answer out loud, in full sentences, before reading the answer in brackets.
   back if the transaction later fails. Do the remote call before or after the transaction.)
 - Does `@Transactional` stop two requests from updating the same row at the same time? (No. A
   transaction makes my own statements succeed or fail together. Two transactions can still read
-  the same value and overwrite each other. That needs locking: see the Locking project.)
+  the same value and overwrite each other. That needs locking: see the [Locking project](../08-locking/).)
 - Why are the integration tests in this project not `@Transactional`? (A transactional test wraps
   every call in the test's own transaction and rolls it back at the end. The self-invocation bug
   would vanish, because `moveMoney` would join the test's transaction. Every bug in this project

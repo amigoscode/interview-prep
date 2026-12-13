@@ -1,0 +1,48 @@
+# The project name is set here because the folder is called "solution" (or "start") in every
+# project of this repository: without it, "docker compose down" in another project would stop this one.
+name: transactional-outbox
+services:
+  kafka:
+    image: apache/kafka:4.1.1
+    container_name: transactional-outbox-kafka
+    ports:
+      # The same port inside and outside the container, so the address the broker hands out
+      # (localhost:9204) works from your machine on macOS, Windows and Linux.
+      - "9204:9204"
+    environment:
+      # One node that is both broker and controller: KRaft mode, no ZooKeeper.
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: PLAINTEXT://:9204,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9204
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      # One broker, so every internal topic has one copy. The transaction state log is where
+      # Kafka transactions (Task 2) are recorded.
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      # Topics are created by the application, never by accident on first use.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9204 > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+  postgres:
+    image: postgres:17-alpine
+    container_name: transactional-outbox-postgres
+    environment:
+      # Local development only. These are placeholder credentials, not secrets.
+      POSTGRES_DB: shop
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: shop
+    ports:
+      - "5464:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shop -d shop"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
