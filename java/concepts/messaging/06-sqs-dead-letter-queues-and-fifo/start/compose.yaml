@@ -1,0 +1,26 @@
+# The project name is set here because the folder is called "solution" (or "start") in every
+# project of this repository: without it, "docker compose down" in another project would stop this one.
+name: sqs-dead-letter-queues-and-fifo
+services:
+  # ElasticMQ: an SQS-compatible emulator. No AWS account, no signup, no token.
+  # It listens for SQS calls on 9324 inside the container; on your machine that is port 9326.
+  elasticmq:
+    image: softwaremill/elasticmq-native:1.7.1
+    container_name: sqs-dead-letter-queues-and-fifo-elasticmq
+    ports:
+      - "9326:9324"
+  postgres:
+    image: postgres:17-alpine
+    container_name: sqs-dead-letter-queues-and-fifo-postgres
+    environment:
+      # DEV ONLY placeholder credentials for a local container.
+      POSTGRES_DB: ledger
+      POSTGRES_USER: ledger
+      POSTGRES_PASSWORD: ledger
+    ports:
+      - "5466:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledger -d ledger"]
+      interval: 2s
+      timeout: 2s
+      retries: 20

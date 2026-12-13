@@ -68,8 +68,9 @@ A collection of hands-on coding interview projects organized by language. Each p
 > **Backend concepts:** [java/concepts/](java/concepts/) is a different kind of project: not a timed
 > round, but one concept taught step by step. Each is broken first (you run it and watch the problem
 > happen), has challenge tasks and a guided version, tests as acceptance criteria, and `start/` and
-> `solution/` folders side by side. There are eighteen so far, numbered in the suggested order from
-> `01-transactional` to `18-virtual-threads`: see the [list](java/concepts/README.md).
+> `solution/` folders side by side. Three tracks: junior/mid (19 projects, from `01-transactional` to
+> `19-virtual-threads`), messaging (Kafka and SQS, 6 projects) and senior (6 projects): see the
+> [list](java/concepts/README.md).
 
 ## Structure
 
@@ -97,7 +98,9 @@ interview-prep/
 │   ├── karat-drills/
 │   ├── secret-storage/
 │   ├── concepts/
-│   │   └── junior-mid/          (01-transactional ... 18-virtual-threads)
+│   │   ├── junior-mid/          (01-transactional ... 19-virtual-threads)
+│   │   ├── messaging/           (01-kafka-keys-and-ordering ... 06-sqs-dead-letter-queues-and-fifo)
+│   │   └── senior/              (01-zero-downtime-migrations ... 06-observability-and-correlation-ids)
 │   ├── DELIVERY_HERO.md
 │   └── KARAT.md
 ├── python/

@@ -97,7 +97,7 @@ jobs:
       - name: Download Maven (with retries, then a mirror)
         shell: pwsh
         run: |
-          $mvnw = "java/concepts/junior-mid/06-thread-safety/solution/mvnw.cmd"
+          $mvnw = "java/concepts/junior-mid/07-thread-safety/solution/mvnw.cmd"
           for ($i = 1; $i -le 2; $i++) {
             & $mvnw -q -v
             if ($LASTEXITCODE -eq 0) { exit 0 }
@@ -137,14 +137,14 @@ jobs:
       - name: check.cmd on thread-safety/solution (all pass)
         shell: pwsh
         run: |
-          $output = & java/concepts/junior-mid/06-thread-safety/solution/check.cmd 2>&1 | Out-String
+          $output = & java/concepts/junior-mid/07-thread-safety/solution/check.cmd 2>&1 | Out-String
           Write-Host $output
           if ($LASTEXITCODE -ne 0) { Write-Host "FAILED: expected exit code 0, got $LASTEXITCODE"; exit 1 }
           if ($output -match '\[FAIL\]') { Write-Host "FAILED: a check failed"; exit 1 }
       - name: check.cmd on thread-safety/start (fails on purpose)
         shell: pwsh
         run: |
-          $output = & java/concepts/junior-mid/06-thread-safety/start/check.cmd 2>&1 | Out-String
+          $output = & java/concepts/junior-mid/07-thread-safety/start/check.cmd 2>&1 | Out-String
           Write-Host $output
           if ($LASTEXITCODE -eq 0) { Write-Host "FAILED: start/ must not pass"; exit 1 }
           exit 0

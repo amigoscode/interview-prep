@@ -31,8 +31,6 @@ No code in this task. You are collecting evidence.
 ./demo
 ```
 
-### What you should see
-
 ```
 GET /api/orders?fetch=naive
 Shop: 200 orders, 200 customers, 401 order items, 20 products. open-in-view: off.
@@ -57,9 +55,7 @@ what makes this problem easy to ship: no test fails, no error is logged.
 
 ### See the SQL
 
-```bash
-./demo --sql
-```
+`./demo --sql`:
 
 ```
      1  select o1_0.id,o1_0.customer_id,o1_0.placed_at,o1_0.status from orders o1_0 order by o1_0.id
@@ -69,51 +65,36 @@ what makes this problem easy to ship: no test fails, no error is logged.
    201  select c1_0.id,c1_0.city,c1_0.email,c1_0.name from customer c1_0 where c1_0.id=?
 ```
 
-Statement 1 reads the orders. It does not mention the `customer` table. Statements 2 to 201 are the
-same text 200 times. Only the `?` changes: a different customer id each time.
+Statement 1 reads the orders and does not mention the `customer` table. Statements 2 to 201 are
+the same text 200 times; only the `?`, the customer id, changes.
 
 ### Find it in the code
 
-`OrderService.list`:
+`OrderService.list`, then `OrderSummary.from`, called once per order:
 
 ```java
 case NAIVE -> summaries(orders.findAll(BY_ID));        // statement 1: the orders
 ```
 
-`OrderSummary.from`, called once per order:
-
 ```java
-order.getCustomer().getName(),                         // statements 2 to 201: one customer each
+order.getCustomer().getName(),                         // the customer each row needs
 order.getCustomer().getCity());
 ```
 
 - **The "1"** is the query for the list.
-- **The "N"** is one more query per row of that list, for something the first query did not bring.
+- **The "N"** is one more query per row of that list, for something the first query did not bring:
+  here, the customer of each order.
 
-Nobody wrote a loop with a query in it. The loop is `stream().map(...)` and the query hides behind a
-getter.
+Nobody wrote a loop with a query in it. One surprise: in `start/` the 200 customer selects are
+already sent inside `findAll`, before `OrderSummary.from` runs. Task 2 shows why. After Task 2
+they move behind the getter.
 
-### It grows with the data
+### It grows with the data, and what N really counts
 
-```bash
-./demo --orders 1000
-```
+`./demo --orders 1000` prints `1 request, 1001 SQL statements`. In development you have 10 orders
+and 11 statements, and it feels instant. In production the same code runs thousands.
 
-```
-1 request, 1001 SQL statements
-
-      1 x  select (4 columns) from orders o1_0 order by o1_0.id
-   1000 x  select (4 columns) from customer c1_0 where c1_0.id=?
-```
-
-In development you have 10 orders and 11 statements, and it feels instant. In production the same
-code runs thousands.
-
-### What N really counts
-
-```bash
-./demo --orders 200 --customers 20
-```
+`./demo --orders 200 --customers 20`:
 
 ```
 1 request, 21 SQL statements
@@ -123,15 +104,12 @@ code runs thousands.
 ```
 
 Still 200 orders, but only 21 statements. Hibernate keeps every entity it has loaded in the session
-(the persistence context). When order 21 asks for customer 1 again, Hibernate already has it and
-does not go back to the database. So N is the number of **different customers**, not the number of
-orders. In the worst case they are the same number.
+(the persistence context). When order 21 asks for customer 1 again, Hibernate already has it. So N
+is the number of **different customers**, not of orders. In the worst case they are the same.
 
 ### One more number, for Task 2
 
-```bash
-./demo --endpoint report
-```
+`./demo --endpoint report`:
 
 ```
 GET /api/orders/report
@@ -142,28 +120,16 @@ GET /api/orders/report
     200 x  select (4 columns) from customer c1_0 where c1_0.id=?
 
 Response body:          {"NEW":66,"PAID":67,"SHIPPED":67}
-
-RESULT: N+1. 1 request ran 201 SQL statements: 1 query for the list, then 200 more, one row at a time.
 ```
 
-Open `OrderService.statusReport`. It counts orders per status. It never calls `getCustomer()`. And
-it still loads 200 customers. Remember that.
+`OrderService.statusReport` counts orders per status. It never calls `getCustomer()`, and it
+still loads 200 customers. Remember that.
 
 ### Check
 
-```bash
-./check 1
-```
-
-```
-Task 1: See the N+1
-  [PASS] Naive: 200 orders, 200 customers: 201 statements, 1 for the orders + 1 per customer (this documents the bug)
-  [PASS] Naive: 200 orders, 20 customers: 21 statements, because a customer already in the session is not loaded twice
-  2 of 2 pass
-```
-
-These tests pass on purpose. They pin the bug down. The `naive` fetch plan stays like this for ever
-so you can compare the fixes against it.
+`./check 1` prints 2 of 2. These tests pass on purpose: they pin the bug down (201 statements for
+200 customers, 21 for 20). The `naive` fetch plan stays like this for ever so you can compare the
+fixes against it.
 
 ---
 
@@ -174,11 +140,7 @@ and Hibernate will load them with the orders."
 
 ### Look at the mapping first
 
-```bash
-./inspect
-```
-
-Section 1:
+`./inspect`, section 1:
 
 ```
 1. FETCH TYPES (what Hibernate read from your entity classes)
@@ -192,7 +154,7 @@ Section 1:
   OrderItem.product  many-to-one  EAGER  Product
 ```
 
-`Order.customer` is **already EAGER**. Open `Order.java`: the annotation is a bare `@ManyToOne`.
+`Order.customer` is **already EAGER**. In `Order.java` the annotation is a bare `@ManyToOne`.
 Nobody chose EAGER. It is the default.
 
 | Association | Default |
@@ -200,24 +162,16 @@ Nobody chose EAGER. It is the default.
 | `@ManyToOne`, `@OneToOne` (to-one) | **EAGER** |
 | `@OneToMany`, `@ManyToMany` (to-many) | **LAZY** |
 
-So the 201 statements you saw in Task 1 were produced by an EAGER association. EAGER does not mean
-"with a join". It only means "load it now, not later". For a query like `findAll`, Hibernate runs
-the query as written, sees 200 orders whose customer must be loaded now, and loads them one by one.
+So the 201 statements of Task 1 came from an EAGER association. EAGER does not mean "with a join".
+It means "load it now, not later". For a query like `findAll`, Hibernate runs the query as written,
+sees 200 orders whose customer must be loaded now, and loads them one by one.
 
-And EAGER has a second cost. That is the report from Task 1: it never uses a customer, and it pays
-for 200 of them, because EAGER applies to every code path that loads an order.
-
-### Before
-
-```bash
-./check 2
-```
-
-0 of 3 pass.
+And EAGER has a second cost: the report never uses a customer and pays for 200 of them, because
+EAGER applies to every code path that loads an order.
 
 ### The change
 
-In `Order.java`:
+`./check 2` starts at 0 of 3. In `Order.java`:
 
 ```java
 @ManyToOne(fetch = FetchType.LAZY)
@@ -241,13 +195,9 @@ Import `jakarta.persistence.FetchType` in both files.
 
 ### After
 
-```bash
-./demo --endpoint report
-```
+`./demo --endpoint report`:
 
 ```
-GET /api/orders/report
-
 1 request, 1 SQL statement
 
       1 x  select (4 columns) from orders o1_0
@@ -259,53 +209,19 @@ RESULT: OK. 1 request, 1 SQL statement.
 
 The report went from 201 statements to 1 without touching the report's code.
 
-```bash
-./demo
-```
+`./demo` still prints `1 request, 201 SQL statements`. That is expected. The list **does** use the
+customer, so the customers are still loaded one by one, now at the moment
+`getCustomer().getName()` is called instead of right after the query. LAZY stops you paying for
+data you do not use. It does not fix the N+1 for data you do use. That is Task 6.
 
-```
-1 request, 201 SQL statements
-```
-
-The list still runs 201. That is expected. The list **does** use the customer, so the customers are
-still loaded one by one, now at the moment `getCustomer().getName()` is called instead of right
-after the query. LAZY stops you paying for data you do not use. It does not fix the N+1 for data
-you do use. That is Task 6.
-
-```bash
-./check 2
-```
-
-```
-Task 2: EAGER is not the fix. Make the associations LAZY
-  [PASS] LAZY: loading one order leaves its customer as a proxy that is not loaded yet
-  [PASS] LAZY: loading an order's items leaves each item's product as a proxy that is not loaded yet
-  [PASS] LAZY: the status report reads 200 orders with 1 statement and loads no customer
-  3 of 3 pass
-```
+`./check 2`: 3 of 3 pass.
 
 ---
 
 ## Task 3: Inspect Lazy Loading: the Proxy, the Exception, Open-in-View
 
-```bash
-./inspect
-```
-
-### Step 1: the fetch types
-
-```
-  association        kind         fetch  loads a
-  -----------------  -----------  -----  ---------------
-  Customer.orders    one-to-many  LAZY   List<Order>
-  Order.customer     many-to-one  LAZY   Customer
-  Order.items        one-to-many  LAZY   List<OrderItem>
-  OrderItem.order    many-to-one  LAZY   Order
-  OrderItem.product  many-to-one  LAZY   Product
-```
-
-All LAZY now. `Order.items` and `Customer.orders` were LAZY before you changed anything: to-many is
-lazy by default.
+Run `./inspect`. Section 1 now says LAZY for all five associations. `Order.items` and
+`Customer.orders` were LAZY before you changed anything: to-many is lazy by default.
 
 ### Step 2: what is in the field
 
@@ -325,17 +241,15 @@ lazy by default.
 One statement, and it reads only the `orders` table.
 
 `order.customer` is not null and it is not a `Customer`. It is a `Customer$HibernateProxy`: a class
-Hibernate generated at startup that **extends** `Customer`. Your code cannot tell the difference,
-because it is a `Customer` as far as Java is concerned. The proxy holds two things: the customer's
-id, and a reference to the session that created it.
+Hibernate generated at startup that **extends** `Customer`, so your code cannot tell the
+difference. The proxy holds the customer's id, and a reference to the session that created it. The
+id comes from `o1_0.customer_id` in the statement above: the foreign key is in the order row, so
+Hibernate knows *which* customer it is without loading it.
 
-Where does the id come from? From `o1_0.customer_id` in the statement above. The foreign key is in
-the order row, so Hibernate knows *which* customer it is without loading it.
+(Before Task 2 the same line said `yes` and `com.amigoscode.fetching.customer.Customer`: the real
+class, loaded with a join.)
 
-(In `start/` before Task 2 the same line said `yes` and `com.amigoscode.fetching.customer.Customer`:
-the real class, loaded with a join.)
-
-### Step 3: when the proxy runs its query
+### Step 3 and 4: when the placeholders run their queries
 
 ```
 3. USE THEM, ONE AT A TIME (still inside the transaction, the session is open)
@@ -344,29 +258,20 @@ the real class, loaded with a join.)
   order.getCustomer().getName()         -> Customer 1   1 statement
          sql: select c1_0.id,c1_0.city,c1_0.email,c1_0.name from customer c1_0 where c1_0.id=?
   order.getCustomer().getCity()         -> Lagos        0 statements
-```
-
-- `getId()`: 0 statements. The proxy already knows the id.
-- `getName()`: 1 statement. The first call to anything else makes the proxy ask its session to load
-  the whole customer row. This is called **initializing** the proxy.
-- `getCity()`: 0 statements. The proxy is initialized. It stays that way.
-
-That one statement is the "+1" from Task 1. In the list it happens 200 times.
-
-### Step 4: the collection
-
-```
   order.getItems().size()               -> 2            1 statement
          sql: select i1_0.order_id,i1_0.id,i1_0.product_id,i1_0.quantity from order_item i1_0 where i1_0.order_id=?
   items.get(0).getProduct().getName()   -> Desk lamp    1 statement
          sql: select p1_0.id,p1_0.name,p1_0.price from product p1_0 where p1_0.id=?
 ```
 
-`order.items` is a `PersistentBag`. It is Hibernate's own `List` implementation, a wrapper that
-loads its rows the first time you read from it (`size()`, `get()`, iterating). Same idea as the
-proxy: a placeholder plus a session.
-
-Each item's product is a proxy again, so reading its name is one more statement.
+- `getId()`: 0 statements. The proxy already knows the id.
+- `getName()`: 1 statement. The first call to anything else makes the proxy ask its session to load
+  the whole customer row. This is **initializing** the proxy. That statement is the "+1" from
+  Task 1; in the list it happens 200 times.
+- `getCity()`: 0 statements. The proxy is initialized and stays that way.
+- `order.items` is a `PersistentBag`, Hibernate's own `List`: a wrapper that loads its rows the
+  first time you read from it (`size()`, `get()`, iterating). Same idea: a placeholder plus a
+  session. Each item's product is a proxy again, so reading its name is one more statement.
 
 ### Step 5: after the transaction
 
@@ -384,14 +289,12 @@ Each item's product is a proxy again, so reading its name is one more statement.
 ```
 
 Both messages end the same way: **no session**. A proxy needs its session to run its query. When the
-transaction ended, the session was closed. The proxy is still in the field, it still knows it is
-customer 2, and it has nothing left to load it with.
+transaction ended, the session was closed. The proxy still knows it is customer 2, and has nothing
+left to load it with.
 
 ### Step 6: the same thing in the application
 
-```bash
-./demo --endpoint order
-```
+`./demo --endpoint order`:
 
 ```
 GET /api/orders/1
@@ -410,15 +313,13 @@ transaction, loads the order, and closes the transaction (and the session) befor
 `OrderDetails.from(order)` runs, and its first line is `order.getCustomer().getName()`. No session.
 
 Before Task 2 this request failed too, with the other message
-(`Cannot lazily initialize collection of role '...Order.items'`). The customer was EAGER then, so
-the first line worked and the code got as far as the items, which were always lazy. Making the
-customer lazy did not introduce the bug. It moved it one line up.
+(`Cannot lazily initialize collection of role '...Order.items'`): the customer was EAGER, so the
+code got as far as the items, which were always lazy. Making the customer lazy did not introduce
+the bug. It moved it one line up.
 
 ### Step 7: open-in-view
 
-```bash
-./demo --endpoint order --open-in-view --sql
-```
+`./demo --endpoint order --open-in-view --sql`:
 
 ```
 GET /api/orders/1
@@ -433,46 +334,30 @@ Shop: 200 orders, 200 customers, 401 order items, 20 products. open-in-view: ON.
      5  select p1_0.id,p1_0.name,p1_0.price from product p1_0 where p1_0.id=?
 
 HTTP status:            200
-
-RESULT: OK. 1 request, 5 SQL statements.
 ```
 
 The same broken code answers 200.
 
 **What open-in-view is.** `spring.jpa.open-in-view=true` makes Spring open the Hibernate session
 when the HTTP request arrives and close it only after the response has been written. The session
-now outlives every transaction in the request. A proxy touched in the service, in the controller, or
-by the JSON serializer still has a session, so it loads.
-
-It is **on by default** in Spring Boot. If you do not set the property, Boot logs this at startup:
+outlives every transaction in the request, so a proxy touched in the service, the controller or the
+JSON serializer still loads. It is **on by default** in Spring Boot. If you do not set the
+property, Boot logs this at startup:
 
 ```
 [WARN] spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
 ```
 
-This project sets it to `false` in `application.properties`.
+This project sets it to `false` in `application.properties`. **Why it is not a fix:**
 
-**Why it is not a fix.**
-
-- The queries did not go away. Statements 2 to 5 still ran, one by one. They now run outside the
-  service method and outside its transaction, in places where nobody expects SQL.
-- It hides the next N+1. Run `./demo --open-in-view`: the list still runs 201 statements. With
-  open-in-view on you never get the exception that tells you "this code reads data the query did
-  not load".
-- The fix is one switch for the whole application, so it hides every such place at once.
+- The queries did not go away. Statements 2 to 5 still ran, one by one, now outside the service
+  method and its transaction, where nobody expects SQL.
+- It hides the next N+1. `./demo --open-in-view` still runs 201 statements for the list, and you
+  never get the exception that tells you "this code reads data the query did not load".
+- It is one switch for the whole application, so it hides every such place at once.
 
 With open-in-view off, a `LazyInitializationException` is an early warning. Keep the warning and fix
 the cause.
-
-### What to take away
-
-- A lazy to-one association is a **proxy**: a generated subclass that knows the id and runs one
-  select the first time you call anything but the id getter.
-- A lazy collection is a **wrapper** (`PersistentBag` for a `List`) that runs one select the first
-  time you read it.
-- Both need the session they came from. No session: `LazyInitializationException`.
-- Open-in-view keeps the session open for the whole request. It removes the exception, not the
-  queries.
 
 ---
 
@@ -483,23 +368,19 @@ for as long as the transaction is. So make the method that does the reading tran
 
 ### Before
 
-```bash
-./check 4
-```
-
 ```
 Task 4: Fix the LazyInitializationException
   [FAIL] Details: orders 1 to 30 all answer 200, and each total is quantity x price added up over its items
            GET /api/orders/1 failed with org.hibernate.LazyInitializationException: Could not initialize proxy [com.amigoscode.fetching.customer.Customer#1] - no session
   [FAIL] Details: GET /api/orders/1 answers 200 with the customer's name and both items, not a LazyInitializationException
-           GET /api/orders/1 failed with org.hibernate.LazyInitializationException: Could not initialize proxy [com.amigoscode.fetching.customer.Customer#1] - no session
+           ...
   [PASS] Details: spring.jpa.open-in-view is still false (already passing: keep it that way)
   1 of 3 pass
 ```
 
 ### The change
 
-In `OrderService`:
+In `OrderService` (the import is already there):
 
 ```java
 @Transactional(readOnly = true)
@@ -509,12 +390,10 @@ public OrderDetails details(long id) {
 }
 ```
 
-One annotation. The import is already there: the other methods in the class use it.
-
 Why it works:
 
 - The transaction now starts when `details` is called and ends when it returns. `findById` joins
-  that transaction instead of opening its own.
+  it instead of opening its own.
 - `OrderDetails.from(order)` runs **inside** the method, so the session is still open when it
   touches the customer, the items and the products.
 - The method returns an `OrderDetails` record: plain data. Nothing lazy leaves the service, so
@@ -525,29 +404,8 @@ leaves the transaction is full of placeholders that can no longer be filled.
 
 ### After
 
-```bash
-./demo --endpoint order
-```
-
-```
-1 request, 5 SQL statements
-
-HTTP status:            200
-
-RESULT: OK. 1 request, 5 SQL statements.
-```
-
-```bash
-./check 4
-```
-
-```
-Task 4: Fix the LazyInitializationException
-  [PASS] Details: orders 1 to 30 all answer 200, and each total is quantity x price added up over its items
-  [PASS] Details: GET /api/orders/1 answers 200 with the customer's name and both items, not a LazyInitializationException
-  [PASS] Details: spring.jpa.open-in-view is still false (already passing: keep it that way)
-  3 of 3 pass
-```
+`./demo --endpoint order` prints `HTTP status: 200` and `RESULT: OK. 1 request, 5 SQL statements.`
+`./check 4`: 3 of 3 pass.
 
 ---
 
@@ -555,64 +413,30 @@ Task 4: Fix the LazyInitializationException
 
 ### Step 1: the five statements
 
-```bash
-./demo --endpoint order --sql
-```
-
-```
-     1  select o1_0.id,o1_0.customer_id,o1_0.placed_at,o1_0.status from orders o1_0 where o1_0.id=?
-     2  select c1_0.id,c1_0.city,c1_0.email,c1_0.name from customer c1_0 where c1_0.id=?
-     3  select i1_0.order_id,i1_0.id,i1_0.product_id,i1_0.quantity from order_item i1_0 where i1_0.order_id=?
-     4  select p1_0.id,p1_0.name,p1_0.price from product p1_0 where p1_0.id=?
-     5  select p1_0.id,p1_0.name,p1_0.price from product p1_0 where p1_0.id=?
-```
+`./demo --endpoint order --sql` shows the same five statements as with open-in-view in Task 3:
 
 | Statement | Line of Java |
 |---|---|
-| 1 | `orders.findById(id)` |
-| 2 | `order.getCustomer().getName()` |
-| 3 | `order.getItems().stream()` |
-| 4, 5 | `item.getProduct().getName()`, once per item |
+| 1 `select ... from orders ... where o1_0.id=?` | `orders.findById(id)` |
+| 2 `select ... from customer ... where c1_0.id=?` | `order.getCustomer().getName()` |
+| 3 `select ... from order_item ... where i1_0.order_id=?` | `order.getItems().stream()` |
+| 4, 5 `select ... from product ... where p1_0.id=?` | `item.getProduct().getName()`, once per item |
 
-These are the same five statements as with open-in-view in Task 3. The difference is where they
-run: all inside `details`, inside one transaction.
+The difference is where they run: all inside `details`, inside one transaction.
 
-### Step 2: three items
+### Step 2 to 5
 
-```bash
-./demo --endpoint order --id 2
-```
-
-Order 2 has three items, and the request runs 6 statements: one more product select. One query for
-the items, then one per item for its product. That is an N+1 again, a small one. It is fine for one
-order with a few items. Task 9 removes it.
-
-### Step 3: open-in-view again
-
-```bash
-./demo --endpoint order --open-in-view
-```
-
-Still 5 statements. With the method transactional, open-in-view changes nothing you can see. All it
-ever did was keep the session open after the transaction. Now nothing needs that.
-
-### Step 4: where the session begins and ends
-
-It opens when `details` is entered (Spring's transaction proxy does that before your first line) and
-closes when `details` returns. If the controller called `OrderDetails.from(order)`, that would be
-after the return: no session, and you are back to the exception.
-
-### Step 5: `readOnly = true`
-
-It tells Spring and Hibernate that this transaction will not change anything. Hibernate then skips
-the work it normally does to detect changes to loaded entities when the transaction ends. It does
-not change which queries run. Use it on every method that only reads.
-
-### What to take away
-
-- The session lives exactly as long as the transaction (with open-in-view off).
-- Do the mapping to a DTO inside the transactional method.
-- The exception is fixed, but the endpoint still loads its data in several small statements.
+- `./demo --endpoint order --id 2`: order 2 has three items, so 6 statements. One query for the
+  items, then one per item for its product: a small N+1 again. Fine for one order. Task 9 removes
+  it.
+- `./demo --endpoint order --open-in-view`: still 5. With the method transactional, open-in-view
+  changes nothing you can see. All it ever did was keep the session open after the transaction.
+- The session opens when `details` is entered (Spring's transaction proxy does that before your
+  first line) and closes when it returns. If the controller called `OrderDetails.from(order)`,
+  that would be after the return: no session, and the exception is back.
+- `readOnly = true` tells Spring and Hibernate that nothing will change. Hibernate skips the
+  change detection it normally does at the end of the transaction. It does not change which
+  queries run. Use it on every method that only reads.
 
 ---
 
@@ -621,25 +445,17 @@ not change which queries run. Use it on every method that only reads.
 **The idea:** the list needs the customers, and Hibernate has to be told that before it runs the
 query, so it can bring them back in the same statement with a join.
 
-### Before
-
-```bash
-./check 6
-```
-
-0 of 4 pass. In `OrderService.list`, the `JOIN_FETCH` and `ENTITY_GRAPH` plans still call
-`findAll`.
+`./check 6` starts at 0 of 4: the `JOIN_FETCH` and `ENTITY_GRAPH` plans in `OrderService.list`
+still call `findAll`.
 
 ### Step 1: JOIN FETCH
 
-In `OrderRepository`:
+In `OrderRepository` (import `java.util.List`):
 
 ```java
 @Query("select o from Order o join fetch o.customer order by o.id")
 List<Order> findAllJoinFetchCustomer();
 ```
-
-Import `java.util.List`.
 
 `join o.customer` alone would only join the table, for filtering or sorting. `join fetch` also
 means: use the joined columns to fill `order.customer` with a real, loaded `Customer`.
@@ -650,9 +466,7 @@ In `OrderService.list`:
 case JOIN_FETCH -> summaries(orders.findAllJoinFetchCustomer());
 ```
 
-```bash
-./demo --fetch join-fetch --sql
-```
+`./demo --fetch join-fetch --sql`:
 
 ```
 GET /api/orders?fetch=join-fetch
@@ -668,55 +482,34 @@ RESULT: OK. 1 request, 1 SQL statement.
 
 ### Step 2: @EntityGraph
 
-Same result, without writing JPQL. In `OrderRepository`:
+Same result, without writing JPQL. In `OrderRepository` (import
+`org.springframework.data.jpa.repository.EntityGraph`):
 
 ```java
 @EntityGraph(attributePaths = "customer")
 List<Order> findAllByOrderById();
 ```
 
-Import `org.springframework.data.jpa.repository.EntityGraph`.
-
 Spring Data builds the query from the method name: `findAllBy` (no condition) + `OrderById`. The
-annotation adds: "and load the `customer` attribute with it".
-
-In `OrderService.list`:
+annotation adds "and load the `customer` attribute with it". In `OrderService.list`:
 
 ```java
 case ENTITY_GRAPH -> summaries(orders.findAllByOrderById());
 ```
 
 Do not put the annotation on `findAll` itself. The naive plan calls `findAll`, and it has to stay
-naive.
-
-```bash
-./demo --fetch entity-graph --sql
-```
+naive. `./demo --fetch entity-graph --sql`:
 
 ```
 1 request, 1 SQL statement
 
      1  select o1_0.id,c1_0.id,c1_0.city,c1_0.email,c1_0.name,o1_0.placed_at,o1_0.status from orders o1_0 left join customer c1_0 on c1_0.id=o1_0.customer_id order by o1_0.id
-
-RESULT: OK. 1 request, 1 SQL statement.
 ```
 
 ### Check
 
-```bash
-./check 6
-```
-
-```
-Task 6: Fix the N+1 with JOIN FETCH and with @EntityGraph
-  [PASS] @EntityGraph: OrderRepository has a method with @EntityGraph(attributePaths = "customer") and no 'join fetch' of its own
-  [PASS] JOIN FETCH: OrderRepository has a @Query that returns a List and says 'join fetch o.customer'
-  [PASS] JOIN FETCH: the list of 200 orders runs 1 statement and returns the same JSON as the naive list
-  [PASS] @EntityGraph: the list of 200 orders runs 1 statement and returns the same JSON as the naive list
-  4 of 4 pass
-```
-
-`./demo` (naive) must still print 201.
+`./check 6`: 4 of 4 pass (two look at the repository declarations, two count 1 statement and compare
+the JSON with the naive list). `./demo` (naive) must still print 201.
 
 ---
 
@@ -740,45 +533,26 @@ List<OrderSummary> findAllSummaries();
 ```
 
 `select new ...(...)` is a JPQL constructor expression: for every row, Hibernate calls that
-constructor with the selected values. The arguments must be in the order of the record's
-components.
+constructor with the selected values, in the order of the record's components. It is a plain
+`join`, not `join fetch`: there is no entity to fill.
 
-It is a plain `join`, not `join fetch`. There is no entity to fill.
-
-In `OrderService.list`:
+In `OrderService.list` (no `summaries(...)`: the repository already returns the DTOs):
 
 ```java
 case PROJECTION -> orders.findAllSummaries();
 ```
 
-No `summaries(...)` call: the repository already returns the DTOs.
-
 ### After
 
-```bash
-./demo --fetch projection --sql
-```
+`./demo --fetch projection --sql`:
 
 ```
-GET /api/orders?fetch=projection
-
-1 request, 1 SQL statement
-
      1  select o1_0.id,o1_0.status,o1_0.placed_at,c1_0.name,c1_0.city from orders o1_0 join customer c1_0 on c1_0.id=o1_0.customer_id order by o1_0.id
 
 RESULT: OK. 1 request, 1 SQL statement.
 ```
 
-```bash
-./check 7
-```
-
-```
-Task 7: Fix the N+1 with a DTO projection
-  [PASS] Projection: the statement selects only the 5 columns the list shows, not whole entities
-  [PASS] Projection: the list of 200 orders runs 1 statement and returns the same JSON as the naive list
-  2 of 2 pass
-```
+`./check 7`: 2 of 2 pass.
 
 ---
 
@@ -803,43 +577,28 @@ projection    select o1_0.id,o1_0.status,o1_0.placed_at,c1_0.name,c1_0.city
 | @EntityGraph | `left join` | 7: every column of both entities |
 | Projection | `join` (inner) | 5: what the list shows |
 
-The two entity fixes select `c1_0.email` and the customer's id. The list shows neither. An entity
-is always loaded whole. With two small tables that is two columns. With a 40-column table it is most
-of the row.
+The two entity fixes select `c1_0.email` and the customer's id, which the list does not show. An
+entity is always loaded whole. With two small tables that is two columns. With a 40-column table
+it is most of the row.
 
-### Step 3: an order without a customer
+### Step 3 to 6
 
-`join fetch` is an inner join, because that is what you wrote. An inner join drops orders that have
-no customer. The entity graph uses a left join, so it keeps them, with `customer = null`. If the
-association can be null and you want those rows, write `left join fetch`.
-
-### Step 4: the mapping did not change
-
-`./inspect` still says `Order.customer  many-to-one  LAZY`. The fetch type in the mapping is the
-**default**: what happens when a query says nothing. `JOIN FETCH` and `@EntityGraph` override it
-**for one query**. That is why "everything LAZY in the mapping, fetch per query" works: each use
-case loads exactly what it needs, and no other code path pays for it.
-
-### Step 5: the list must also show the email
-
-- JOIN FETCH and @EntityGraph: add the field to `OrderSummary` and to `OrderSummary.from`. The query
-  already loads it.
-- Projection: add it to `OrderSummary` **and** to the query. More typing, and the query never
-  loads more than the screen shows.
-
-### Step 6: can you change what a projection returned?
-
-No. `OrderSummary` is a record that Hibernate created and forgot. It is not an entity and it is not
-in the persistence context, so there is nothing for Hibernate to watch or save. Projections are for
-reading. When you want to change an order, load the `Order` entity.
-
-### What to take away
-
-- All three run one statement.
-- JOIN FETCH: you write the query, inner join unless you say `left`.
-- @EntityGraph: declared on the method, works with derived queries, left join.
-- Projection: only the columns you need, no entities, read-only.
-- The mapping sets the default. The query decides.
+- **An order without a customer.** `join fetch` is an inner join, because that is what you wrote,
+  and it drops orders with no customer. The entity graph uses a left join and keeps them, with
+  `customer = null`. If the association can be null and you want those rows, write
+  `left join fetch`.
+- **The mapping did not change.** `./inspect` still says `Order.customer  many-to-one  LAZY`. The
+  fetch type in the mapping is the **default**: what happens when a query says nothing.
+  `JOIN FETCH` and `@EntityGraph` override it **for one query**. That is why "everything LAZY in
+  the mapping, fetch per query" works: each use case loads what it needs, and no other code path
+  pays for it.
+- **The list must also show the email.** JOIN FETCH and @EntityGraph: add the field to
+  `OrderSummary` and to `OrderSummary.from`; the query already loads it. Projection: add it to
+  `OrderSummary` **and** to the query. More typing, and the query never loads more than the
+  screen shows.
+- **Can you change what a projection returned?** No. `OrderSummary` is a record that Hibernate
+  created and forgot. It is not an entity and not in the persistence context, so there is nothing
+  to watch or save. Projections are for reading. To change an order, load the `Order` entity.
 
 ---
 
@@ -850,9 +609,7 @@ order. A collection is different. An order with 3 items comes back as 3 rows.
 
 ### See it
 
-```bash
-./demo --endpoint page --sql
-```
+`./demo --endpoint page --sql`:
 
 ```
 GET /api/orders/page?page=0&size=20
@@ -875,17 +632,11 @@ Two statements and a correct response. It looks like the best result so far. Rea
 end: there is **no limit**. You asked for 20 orders. The database sent all 200 orders with all 401
 items, and Hibernate threw 180 orders away in memory.
 
-Why? `findPage` says `join fetch o.items`. The join returns one row per item. "The first 20 rows"
-would be about 10 orders, the last one maybe cut in half. The database cannot say "the first 20
-orders" in a query whose rows are items. So Hibernate does not send a limit at all, reads
-everything, and counts orders itself. It tells you so in the log:
-
-```
-HHH90003004: firstResult/maxResults specified with collection fetch; applying in memory
-```
-
-With 200 orders nobody notices. With 2 million, every request for page 0 loads the whole table into
-memory.
+Why? `findPage` says `join fetch o.items`, so the join returns one row per item. "The first 20
+rows" would be about 10 orders, the last one maybe cut in half. The database cannot say "the first
+20 orders" in a query whose rows are items. So Hibernate sends no limit, reads everything, counts
+orders itself, and says so in the `[WARN]` line. With 200 orders nobody notices. With 2 million,
+every request for page 0 loads the whole table into memory.
 
 (You can make Hibernate refuse instead of warn:
 `spring.jpa.properties.hibernate.query.fail_on_pagination_over_collection_fetch=true`. The request
@@ -902,11 +653,8 @@ In `OrderRepository.findPage`:
 Page<Order> findPage(Pageable pageable);
 ```
 
-The customer stays: a to-one join does not multiply rows, so it is safe to page.
-
-```bash
-./demo --endpoint page
-```
+The customer stays: a to-one join does not multiply rows, so it is safe to page. `./demo --endpoint
+page`:
 
 ```
 1 request, 42 SQL statements
@@ -915,13 +663,11 @@ The customer stays: a to-one join does not multiply rows, so it is safe to page.
       1 x  select count(o1_0.id) from orders o1_0
      20 x  select (4 columns) from order_item i1_0 where i1_0.order_id=?
      20 x  select (3 columns) from product p1_0 where p1_0.id=?
-
-RESULT: N+1. 1 request ran 42 SQL statements: 1 query for the list, then 41 more, one row at a time.
 ```
 
-The first statement now ends in `fetch first ? rows only`: the database does the paging. (On later
-pages it is `offset ? rows fetch first ? rows only`.) But the items and products are lazy again, so
-the N+1 is back: 20 selects for the items of 20 orders, 20 for the products.
+The first statement now ends in `fetch first ? rows only`: the database does the paging (on later
+pages, `offset ? rows fetch first ? rows only`). But the items and products are lazy again, so the
+N+1 is back: 20 selects for the items, 20 for the products.
 
 ### Step 2: load the collections in batches
 
@@ -945,15 +691,13 @@ public class Product {
 Import `org.hibernate.annotations.BatchSize` in both.
 
 `@BatchSize` does not change *when* things are loaded. They are still lazy. It changes *how many* are
-loaded at once: when the items of one order are needed, Hibernate looks at the other orders in the
-session whose items are still not loaded, and loads up to 50 of them with the same statement. On
-the class, it does the same for `Product` proxies.
+loaded at once: when the items of one order are needed, Hibernate takes the other orders in the
+session whose items are not loaded yet, and loads up to 50 of them with the same statement. On the
+class, it does the same for `Product` proxies.
 
 ### After
 
-```bash
-./demo --endpoint page --sql
-```
+`./demo --endpoint page --sql`:
 
 ```
 1 request, 4 SQL statements
@@ -967,20 +711,12 @@ RESULT: OK. 1 request, 4 SQL statements.
 ```
 
 Four statements, whatever is on the page: the page of orders, the count, all their items, all their
-products. And the database only reads 20 orders.
-
-```bash
-./check 9
-./check
-```
-
-`./check` should now print 24 passes and no failures.
+products. And the database only reads 20 orders. Run `./check 9`, then `./check`: it should now
+print 24 passes and no failures.
 
 ### Two bags
 
-```bash
-./inspect --two-bags
-```
+`./inspect --two-bags`:
 
 ```
 5. TWO BAGS: fetch two List collections in one query
@@ -992,11 +728,9 @@ products. And the database only reads 20 orders.
 
 A **bag** is Hibernate's name for a `List` with no order column: a collection that may hold
 duplicates. Join two collections in one statement and the rows multiply: a customer with 10 orders
-of 3 items each comes back as 30 rows. Hibernate cannot tell from those rows which repeats are real
-and which come from the join, so it refuses the query.
-
-The answer is the same as for paging: fetch at most one collection in a query, and let the others
-load in batches.
+of 3 items each comes back as 30 rows, where 1 + 10 + 30 values would do. Hibernate cannot tell
+from those rows which repeats are real and which come from the join, so it refuses. The answer is
+the same as for paging: fetch at most one collection in a query, and load the others in batches.
 
 ---
 
@@ -1009,10 +743,7 @@ In the page output above, statements 3 and 4 end in `= any (?)`. The single para
 and the ids of all the different products in statement 4 (from `@BatchSize` on `Product`). On other
 databases the same thing is written `in (?, ?, ?, ...)`.
 
-### Step 2: two bags
-
-See the end of Task 9. 10 orders x 3 items = 30 rows for one customer, where 1 + 10 + 30 values
-would do.
+Step 2, two bags, is at the end of Task 9.
 
 ### Step 3: the list at three sizes
 
@@ -1031,14 +762,12 @@ Numbers from one run on a busy laptop. Your times will differ, the shape will no
 | 20,000 | 20,001 statements, 19,540 ms | 1 statement, 252 ms | 1 statement, 200 ms |
 
 The naive time grows in step with the number of statements. Each statement is a round trip: send,
-wait, receive. Against a database on another machine every round trip costs more than it does here,
-where Postgres is on the same laptop. The single-statement fixes barely move.
+wait, receive. Against a database on another machine every round trip costs more than it does here.
+The single-statement fixes barely move.
 
 ### Step 4: batch fetching for the whole application
 
-```bash
-./demo --batch-size 50
-```
+`./demo --batch-size 50`:
 
 ```
 GET /api/orders?fetch=naive
@@ -1053,17 +782,12 @@ RESULT: BATCHED. 5 statements instead of one per row. The number still grows wit
 ```
 
 The naive code, unchanged, with `spring.jpa.properties.hibernate.default_batch_fetch_size=50`: 201
-statements became 5. 200 customers in batches of 50 is 4 statements, plus the 1 for the orders.
-
-```bash
-./demo --orders 2000 --batch-size 50
-```
-
-41 statements: 1 + 2000 / 50.
+statements became 5 (200 customers in batches of 50, plus the orders). `./demo --orders 2000
+--batch-size 50` runs 41: 1 + 2000 / 50.
 
 This is the cheapest improvement there is: one property, no code. Many teams set it as a safety net.
-It is not the same as a join: it is still a second (and third, and fourth) statement, and the count
-still grows with the data.
+It is not the same as a join: it is still extra statements, and the count still grows with the
+data.
 
 | | Statements for N rows | You change |
 |---|---|---|
@@ -1074,11 +798,7 @@ still grows with the data.
 
 ### Step 5: one million orders
 
-```bash
-./demo --orders 2000 --customers 50
-```
-
-51 statements: 2000 orders, 50 different customers.
+`./demo --orders 2000 --customers 50` runs 51 statements: 2000 orders, 50 different customers.
 
 "You load 1M orders and each has a lazy customer. What happens?"
 

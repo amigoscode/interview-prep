@@ -1,0 +1,17 @@
+<configuration>
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level %logger{30} - %msg%n</pattern>
+        </encoder>
+    </appender>
+    <!-- These log every failed send, failed Kafka commit and simulated crash. The tests cause those
+         on purpose, so they are switched off here. -->
+    <logger name="org.springframework.kafka.support.LoggingProducerListener" level="OFF"/>
+    <logger name="org.springframework.kafka.core.DefaultKafkaProducerFactory" level="OFF"/>
+    <logger name="org.springframework.transaction.support.TransactionSynchronizationUtils" level="OFF"/>
+    <logger name="org.apache.kafka" level="OFF"/>
+    <!-- Quiet on purpose: ./check prints one line per acceptance criterion. Set to INFO to debug. -->
+    <root level="ERROR">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

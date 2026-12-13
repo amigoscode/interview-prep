@@ -1,0 +1,11 @@
+-- Token bucket, in one atomic step.
+--
+-- KEYS[1]  the bucket, a hash with two fields: tokens and ts (when tokens was last worked out)
+-- ARGV[1]  capacity: the most tokens the bucket holds, so the biggest burst
+-- ARGV[2]  milliseconds to refill an empty bucket completely
+-- ARGV[3]  now, in milliseconds, from the application's clock
+--
+-- Returns {allowed (1 or 0), whole tokens left, ms until the next whole token drips in}.
+--
+-- Task 4: write the token bucket. For now every request is allowed and nothing is stored.
+return {1, tonumber(ARGV[1]), 0}

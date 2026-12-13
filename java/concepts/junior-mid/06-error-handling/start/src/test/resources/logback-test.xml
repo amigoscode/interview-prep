@@ -1,0 +1,17 @@
+<configuration>
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level %logger{30} - %msg%n</pattern>
+        </encoder>
+    </appender>
+    <appender name="NOWHERE" class="ch.qos.logback.core.helpers.NOPAppender"/>
+    <!-- Quiet on purpose: ./check prints one line per acceptance criterion. Set root to INFO to debug. -->
+    <!-- What this application logs is not printed: the Task 6 tests catch it and look at it.
+         To see it, replace NOWHERE with CONSOLE. -->
+    <logger name="com.amigoscode.errors" level="INFO" additivity="false">
+        <appender-ref ref="NOWHERE"/>
+    </logger>
+    <root level="ERROR">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

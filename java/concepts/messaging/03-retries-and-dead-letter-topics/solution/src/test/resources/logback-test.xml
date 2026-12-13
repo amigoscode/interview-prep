@@ -1,0 +1,15 @@
+<configuration>
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level %logger{30} - %msg%n</pattern>
+        </encoder>
+    </appender>
+    <!-- The tests make listeners fail on purpose, and every failure is logged at ERROR with a stack
+         trace (a record nobody can read: thousands of times a second). Kafka and Spring Kafka are
+         silenced so ./check prints one line per acceptance criterion. Set them to INFO to debug. -->
+    <logger name="org.apache.kafka" level="OFF"/>
+    <logger name="org.springframework.kafka" level="OFF"/>
+    <root level="ERROR">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

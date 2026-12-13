@@ -1,0 +1,14 @@
+<configuration>
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level %logger{30} - %msg%n</pattern>
+        </encoder>
+    </appender>
+    <!-- In start/, a provider failure is a 500 with a stack trace from Tomcat. The test reports it as
+         one failed line instead. -->
+    <logger name="org.apache.catalina.core.ContainerBase" level="OFF"/>
+    <!-- Quiet on purpose: ./check prints one line per acceptance criterion. Set to INFO to debug. -->
+    <root level="ERROR">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

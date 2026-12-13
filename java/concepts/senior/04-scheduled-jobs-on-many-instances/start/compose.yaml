@@ -1,0 +1,17 @@
+name: scheduled-jobs-on-many-instances
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: scheduled-jobs-on-many-instances-postgres
+    environment:
+      # Dev-only placeholder credentials. They match application.properties and deploy/Db.java.
+      POSTGRES_DB: billing
+      POSTGRES_USER: billing
+      POSTGRES_PASSWORD: billing
+    ports:
+      - "5474:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U billing -d billing"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
