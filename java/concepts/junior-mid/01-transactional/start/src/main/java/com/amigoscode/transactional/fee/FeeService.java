@@ -20,7 +20,7 @@ public class FeeService {
 
     // TODO Task 8: this method crashes with a NullPointerException on a field the constructor sets. Find out why.
     @Transactional
-    public final void chargeMonthlyFee(long accountId) {
+    public void chargeMonthlyFee(long accountId) {
         TransactionTrace.record("FeeService.chargeMonthlyFee");
         Account account = accounts.require(accountId);
         account.withdraw(MONTHLY_FEE);

@@ -18,7 +18,7 @@ public class BillService {
 
     // TODO Task 4: when the bill is rejected the payer still loses the money. The method is transactional
     //  and the call goes through the proxy this time. Look at what kind of exception is thrown.
-    @Transactional
+    @Transactional(rollbackFor = BillRejectedException.class)
     public void payBill(long payerId, long billerId, long amount) throws BillRejectedException {
         TransactionTrace.record("BillService.payBill");
 

@@ -4,6 +4,7 @@ import com.amigoscode.transactional.account.Account;
 import com.amigoscode.transactional.account.AccountRepository;
 import com.amigoscode.transactional.trace.TransactionTrace;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Moves money from one account to another. Both balances must change, or neither. */
@@ -18,6 +19,7 @@ public class TransferService {
 
     /** The method the rest of the application calls. */
     // TODO Task 2: a failed transfer loses money, even though moveMoney below "is @Transactional". Why? Fix it.
+    @Transactional
     public void transfer(long fromId, long toId, long amount) {
         TransactionTrace.record("TransferService.transfer");
         if (fromId == toId) {
@@ -27,7 +29,6 @@ public class TransferService {
     }
 
     /** Debits one account and credits the other, in one transaction. */
-    @Transactional
     public void moveMoney(long fromId, long toId, long amount) {
         TransactionTrace.record("TransferService.moveMoney");
 

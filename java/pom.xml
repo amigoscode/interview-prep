@@ -1,0 +1,33 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.kostas.practice</groupId>
+    <artifactId>java-practice</artifactId>
+    <version>1.0.0</version>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>array-drills</module>
+        <module>bookstore-api</module>
+        <module>data-structure-drills</module>
+        <module>delivery-food-system</module>
+        <module>event-registration</module>
+        <module>fix-the-service</module>
+        <module>flight-feasibility</module>
+        <module>karat-drills</module>
+        <module>ledger</module>
+        <module>ledger-http</module>
+        <module>load-balancer</module>
+        <module>order-api</module>
+        <module>order-tracking</module>
+        <module>rate-limiter</module>
+        <module>rider-dispatch</module>
+        <module>secret-storage</module>
+        <module>sql-transfer</module>
+        <module>string-drills</module>
+        <module>todo-api</module>
+        <module>url-shortener</module>
+    </modules>
+</project>

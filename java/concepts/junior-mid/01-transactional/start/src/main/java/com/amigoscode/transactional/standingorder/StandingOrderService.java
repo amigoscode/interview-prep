@@ -5,6 +5,7 @@ import com.amigoscode.transactional.account.AccountRepository;
 import com.amigoscode.transactional.trace.TransactionTrace;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 /** Executes one standing order: a payment the customer set up in advance. */
 @Service
@@ -32,6 +33,9 @@ public class StandingOrderService {
             accounts.save(to);
             return true;
         } catch (RuntimeException e) {
+            TransactionAspectSupport
+                    .currentTransactionStatus()
+                    .setRollbackOnly();
             return false;
         }
     }
