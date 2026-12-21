@@ -1,0 +1,61 @@
+### A healthy 36-year-old: every insurer accepts
+POST http://localhost:8080/quotes
+Content-Type: application/json
+
+{
+  "applicant": {"name": "Sam Taylor", "dateOfBirth": "1990-03-15", "smoker": false, "heightCm": 178, "weightKg": 76},
+  "cover": {"type": "LIFE", "sumAssured": 250000, "termYears": 25},
+  "disclosures": []
+}
+
+### Born 22 December 1996: 29 until the 22nd, and the price jumps at 30 (Task 1)
+POST http://localhost:8080/quotes
+Content-Type: application/json
+
+{
+  "applicant": {"name": "Alex Morgan", "dateOfBirth": "1996-12-22", "smoker": false, "heightCm": 165, "weightKg": 60},
+  "cover": {"type": "LIFE", "sumAssured": 250000, "termYears": 25},
+  "disclosures": []
+}
+
+### Every outcome at once: loadings, a referral and a decline (Task 2)
+POST http://localhost:8080/quotes
+Content-Type: application/json
+
+{
+  "applicant": {"name": "Sam Taylor", "dateOfBirth": "1980-06-01", "smoker": true, "heightCm": 178, "weightKg": 90},
+  "cover": {"type": "CRITICAL_ILLNESS", "sumAssured": 150000, "termYears": 20},
+  "disclosures": ["HIGH_BLOOD_PRESSURE", "TYPE_2_DIABETES"]
+}
+
+### Postponed everywhere
+POST http://localhost:8080/quotes
+Content-Type: application/json
+
+{
+  "applicant": {"name": "Sam Taylor", "dateOfBirth": "1975-01-20", "smoker": false, "heightCm": 178, "weightKg": 76},
+  "cover": {"type": "LIFE", "sumAssured": 100000, "termYears": 15},
+  "disclosures": ["CANCER_LAST_5_YEARS"]
+}
+
+### Ask the rules engine directly, for one insurer
+POST http://localhost:8090/decisions
+Content-Type: application/json
+
+{
+  "insurerId": "harbour", "age": 36, "smoker": false, "heightCm": 178, "weightKg": 76,
+  "coverType": "LIFE", "sumAssured": 250000, "termYears": 25, "disclosures": ["ASTHMA"]
+}
+
+### Task 4: save an application (copy the id from the response)
+POST http://localhost:8080/applications
+Content-Type: application/json
+
+{
+  "applicant": {"name": "Sam Taylor", "dateOfBirth": "1990-03-15", "smoker": false, "heightCm": 178, "weightKg": 76},
+  "cover": {"type": "LIFE", "sumAssured": 250000, "termYears": 25},
+  "disclosures": ["ASTHMA"]
+}
+
+### Task 4: quote it later
+POST http://localhost:8080/applications/{{id}}/quotes

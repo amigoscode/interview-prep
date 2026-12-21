@@ -33,6 +33,7 @@ A collection of hands-on coding interview projects organized by language. Each p
 | Java | [Karat Drills](java/karat-drills/) | Plain Java 21, JUnit 5 | Done |
 | Java | [Secret Storage](java/secret-storage/) | Spring Boot 4, Java 25, Docker | Done |
 | Java | [Payment Transaction Review](java/payment-transaction-review/) | Spring Boot 3.5, Java 25, Gradle, JPA, Flyway, Kafka, JWT | Done |
+| Java | [Protection Platform](java/protection-platform/) | Spring Boot 3.5, Java 21, Gradle (two modules), RestClient | Done |
 
 > **Note on formats:** most projects hand the candidate a working codebase with intentional issues to
 > find and fix. **Flight Feasibility** is different — it is *build from scratch* against a real,
@@ -58,6 +59,14 @@ A collection of hands-on coding interview projects organized by language. Each p
 > backend rounds: a runnable transaction API with 36 planted defects (security, money, concurrency,
 > transactions, Kafka) to review out loud as a colleague's pull request, then one fix and one
 > extension. The run sheet, ranked answer key and scorecard are in its `INTERVIEW_TASKS.md`.
+
+> **Protection Platform** is a 75-minute live round in the style of UnderwriteMe's junior software
+> engineer interview: clone a two-service Gradle repo, leave the Underwriting Rules Engine alone, and
+> add features and tests to the quote service while two interviewers watch. Four stories revealed one
+> at a time (a date bug, a quote comparison with a mid-task change, an insurer outage, save and
+> continue), each with milestones, plus the interviewers' run sheet and scorecard. Graded on domain
+> vs technical separation, small incremental steps and purposeful tests. Solution on
+> `solutions/protection-platform`.
 
 > **Karat prep:** **Karat Drills** rebuilds 19 real Karat coding questions (Java + React skillset, 2026
 > question bank) as one package each: a small back-office system with one failing test to fix, then two
@@ -97,6 +106,8 @@ interview-prep/
 │   ├── fix-the-service/
 │   ├── karat-drills/
 │   ├── secret-storage/
+│   ├── payment-transaction-review/
+│   ├── protection-platform/
 │   ├── concepts/
 │   │   ├── junior-mid/          (01-transactional ... 19-virtual-threads)
 │   │   ├── messaging/           (01-kafka-keys-and-ordering ... 06-sqs-dead-letter-queues-and-fifo)
