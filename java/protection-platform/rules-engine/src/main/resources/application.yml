@@ -1,0 +1,7 @@
+server:
+  port: 8090
+
+rules-engine:
+  # Insurers listed here answer 503 Service Unavailable, to try out an outage, for example:
+  #   ./gradlew :rules-engine:bootRun --args='--rules-engine.unavailable-insurers=summit'
+  unavailable-insurers: []

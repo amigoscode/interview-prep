@@ -1,0 +1,5 @@
+rootProject.name = 'protection-platform'
+
+// rules-engine: the Underwriting Rules Engine microservice. Another team owns it: do not change it.
+// quote-service: the Protection Platform service you work in.
+include 'rules-engine', 'quote-service'

@@ -1,0 +1,34 @@
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}
+
+// The official checks: the worked solution's tests, kept out of your build until you ask for them.
+// They live in ../checks, one folder per task, and only run with -Pcheck:
+//
+//   ./gradlew :quote-service:test -Pcheck=2     runs the checks for Task 2 (or 1, 3, 4)
+//   ./gradlew :quote-service:test -Pcheck=all   runs every check
+//
+// Your own tests in src/test still compile, but only the checks run. Write your own tests first.
+def check = providers.gradleProperty('check').orNull
+if (check != null) {
+    def allChecks = ['1', '2', '3', '4']
+    def folders = check == 'all' ? allChecks : [check.toString()]
+    folders.each { folder ->
+        if (!rootProject.file("checks/$folder").directory) {
+            throw new GradleException("There are no checks for '$folder'. Use -Pcheck=${allChecks.join('|')} or -Pcheck=all.")
+        }
+    }
+    sourceSets.test.java.srcDirs(rootProject.file('checks/support'), *folders.collect { rootProject.file("checks/$it") })
+    tasks.named('test') {
+        filter {
+            includeTestsMatching '*Check'
+            failOnNoMatchingTests = true
+        }
+        outputs.upToDateWhen { false }
+        testLogging {
+            events 'passed', 'skipped', 'failed'
+            exceptionFormat 'full'
+        }
+    }
+}

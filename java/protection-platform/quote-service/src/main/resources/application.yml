@@ -1,0 +1,17 @@
+server:
+  port: 8080
+
+rules-engine:
+  base-url: http://localhost:8090
+
+# The insurers on the panel. Each one is asked for a decision on every application.
+platform:
+  insurers:
+    - id: northwind
+      name: Northwind Life
+    - id: harbour
+      name: Harbour Mutual
+    - id: beacon
+      name: Beacon Assurance
+    - id: summit
+      name: Summit Protect
