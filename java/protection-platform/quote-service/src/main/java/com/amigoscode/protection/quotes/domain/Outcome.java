@@ -5,5 +5,7 @@ public enum Outcome {
     ACCEPT,
     REFER,
     POSTPONE,
-    DECLINE
+    DECLINE,
+    /** We could not get a decision from this insurer this time. Not the insurer's answer: ours. */
+    UNAVAILABLE
 }

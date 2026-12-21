@@ -4,6 +4,13 @@ server:
 rules-engine:
   base-url: http://localhost:8090
 
+# An insurer that has not answered within these times counts as unavailable (Task 3).
+spring:
+  http:
+    client:
+      connect-timeout: 1s
+      read-timeout: 2s
+
 # The insurers on the panel. Each one is asked for a decision on every application.
 platform:
   insurers:
