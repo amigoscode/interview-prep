@@ -30,4 +30,14 @@ class ReferencingDetailsTest {
         assertThatThrownBy(() -> ReferencingDetails.of(BigDecimal.TEN, "Northwind Ltd", ""))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void rejectsAbsurdIncomesBeforeDoingAnyArithmeticOnThem() {
+        assertThatThrownBy(() -> ReferencingDetails.of(new BigDecimal("1E+999999999"), "Northwind Ltd", "4 Mill Lane"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ReferencingDetails.of(new BigDecimal("1E-999999999"), "Northwind Ltd", "4 Mill Lane"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ReferencingDetails.of(new BigDecimal("100000000.01"), "Northwind Ltd", "4 Mill Lane"))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

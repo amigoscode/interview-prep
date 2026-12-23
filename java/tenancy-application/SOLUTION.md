@@ -1,6 +1,6 @@
 # Solution: Tenancy Application
 
-`./mvnw test` on this branch: **71 tests, all green**. The 22 Part 1 tests from `main` keep their bodies
+`./mvnw test` on this branch: **72 tests, all green**. The 22 Part 1 tests from `main` keep their bodies
 unchanged (their setup moved into `ServiceTestSupport`), plus one new one: a deposit dated in the
 future.
 
