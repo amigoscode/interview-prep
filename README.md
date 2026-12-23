@@ -34,6 +34,7 @@ A collection of hands-on coding interview projects organized by language. Each p
 | Java | [Secret Storage](java/secret-storage/) | Spring Boot 4, Java 25, Docker | Done |
 | Java | [Payment Transaction Review](java/payment-transaction-review/) | Spring Boot 3.5, Java 25, Gradle, JPA, Flyway, Kafka, JWT | Done |
 | Java | [Protection Platform](java/protection-platform/) | Spring Boot 3.5, Java 21, Gradle (two modules), RestClient | Done |
+| Java | [Tenancy Application](java/tenancy-application/) | Plain Java 21, JUnit 5, AssertJ | Done |
 
 > **Note on formats:** most projects hand the candidate a working codebase with intentional issues to
 > find and fix. **Flight Feasibility** is different — it is *build from scratch* against a real,
@@ -67,6 +68,12 @@ A collection of hands-on coding interview projects organized by language. Each p
 > continue), each with milestones, plus the interviewers' run sheet and scorecard. Graded on domain
 > vs technical separation, small incremental steps and purposeful tests. Solution on
 > `solutions/protection-platform`.
+
+> **Tenancy Application** is a four-part domain exercise (take-home or 90-minute live round) on a UK
+> lettings workflow: fix 4 failing validation tests (date and email boundaries), fix a workflow bug
+> that has no tests (referencing runs before every tenant has submitted), pick one of four extensions
+> (idempotency, locking, a guarantor rule, a tenant dropping out), then add per-tenant notification
+> channels without a `switch`. Solution, with all four extensions, on `solutions/tenancy-application`.
 
 > **Karat prep:** **Karat Drills** rebuilds 19 real Karat coding questions (Java + React skillset, 2026
 > question bank) as one package each: a small back-office system with one failing test to fix, then two
@@ -108,6 +115,7 @@ interview-prep/
 │   ├── secret-storage/
 │   ├── payment-transaction-review/
 │   ├── protection-platform/
+│   ├── tenancy-application/
 │   ├── concepts/
 │   │   ├── junior-mid/          (01-transactional ... 19-virtual-threads)
 │   │   ├── messaging/           (01-kafka-keys-and-ordering ... 06-sqs-dead-letter-queues-and-fifo)
