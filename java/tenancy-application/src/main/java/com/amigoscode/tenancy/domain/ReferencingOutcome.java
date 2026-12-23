@@ -1,4 +1,4 @@
-package com.amigoscode.tenancy.port;
+package com.amigoscode.tenancy.domain;
 
 public enum ReferencingOutcome {
     PASSED,

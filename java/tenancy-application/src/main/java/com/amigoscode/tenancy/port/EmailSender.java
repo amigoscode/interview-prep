@@ -1,18 +1,14 @@
 package com.amigoscode.tenancy.port;
 
-import com.amigoscode.tenancy.domain.Tenant;
+import com.amigoscode.tenancy.domain.NotificationChannel;
 
 /**
- * Sends the three messages a tenant receives. The real implementation calls the email provider.
+ * Email: the default channel. Every tenant has a validated email address, so it can always reach them.
  */
-public interface EmailSender {
+public interface EmailSender extends TenantNotifier {
 
-    /** A link to the form where the tenant enters their referencing details. */
-    void sendInvite(Tenant tenant);
-
-    /** Referencing passed: a link to review and sign the tenancy agreement. */
-    void sendSignTenancy(Tenant tenant);
-
-    /** Referencing failed: the application cannot go ahead. */
-    void sendUnsuccessful(Tenant tenant);
+    @Override
+    default NotificationChannel channel() {
+        return NotificationChannel.EMAIL;
+    }
 }

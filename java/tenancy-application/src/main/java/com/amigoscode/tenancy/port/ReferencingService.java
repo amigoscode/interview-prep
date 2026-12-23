@@ -1,5 +1,6 @@
 package com.amigoscode.tenancy.port;
 
+import com.amigoscode.tenancy.domain.ReferencingOutcome;
 import com.amigoscode.tenancy.domain.TenancyApplication;
 
 /**

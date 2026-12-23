@@ -18,6 +18,10 @@ public final class Tenants {
         return Tenant.of("Tom", "tom@example.com", LocalDate.of(1991, 11, 2));
     }
 
+    public static Tenant sam() {
+        return Tenant.of("Sam", "sam@example.com", LocalDate.of(1998, 8, 20));
+    }
+
     public static Tenant aged(final String name, final String email, final LocalDate dateOfBirth) {
         return Tenant.of(name, email, dateOfBirth);
     }

@@ -1,51 +1,27 @@
 package com.amigoscode.tenancy.service;
 
 import com.amigoscode.tenancy.domain.ApplicationStatus;
+import com.amigoscode.tenancy.domain.ReferencingOutcome;
 import com.amigoscode.tenancy.domain.TenancyApplication;
 import com.amigoscode.tenancy.domain.Tenant;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 
 import static com.amigoscode.tenancy.fixture.Applications.draft;
+import static com.amigoscode.tenancy.fixture.Details.earning;
+import static com.amigoscode.tenancy.fixture.Details.standard;
 import static com.amigoscode.tenancy.fixture.Tenants.aged;
 import static com.amigoscode.tenancy.fixture.Tenants.priya;
 import static com.amigoscode.tenancy.fixture.Tenants.tom;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class ApplicationServiceTest {
-
-    private static final LocalDate TODAY = LocalDate.of(2026, 6, 1);
-    private static final LocalDate DEPOSIT_PAID = LocalDate.of(2026, 5, 25);
-    private static final LocalDate MOVE_IN = LocalDate.of(2026, 7, 1);
-
-    private RecordingEmailSender emailSender;
-    private StubReferencingService referencingService;
-    private ApplicationService service;
-
-    @BeforeEach
-    void setUp() {
-        emailSender = new RecordingEmailSender();
-        referencingService = new StubReferencingService();
-        service = serviceOn(TODAY);
-    }
-
-    private ApplicationService serviceOn(final LocalDate today) {
-        final Clock clock = Clock.fixed(today.atStartOfDay().toInstant(ZoneOffset.UTC), ZoneOffset.UTC);
-        return new ApplicationService(clock, emailSender, referencingService);
-    }
-
-    private static SendResult.Rejected rejected(final SendResult result) {
-        assertThat(result).isInstanceOf(SendResult.Rejected.class);
-        return (SendResult.Rejected) result;
-    }
+class ApplicationServiceTest extends ServiceTestSupport {
 
     // ---------- Part 1: sending the application ----------
 
@@ -112,6 +88,18 @@ class ApplicationServiceTest {
             TenancyApplication application = draft(LocalDate.of(2026, 12, 1), LocalDate.of(2027, 2, 1), priya());
 
             SendResult result = inJanuary.sendToTenants(application);
+
+            assertThat(rejected(result).problems())
+                    .singleElement()
+                    .extracting(Problem::field)
+                    .isEqualTo("holdingDepositPaidOn");
+        }
+
+        @Test
+        void rejectsADepositDatedInTheFuture() {
+            TenancyApplication application = draft(TODAY.plusDays(1), MOVE_IN, priya());
+
+            SendResult result = service.sendToTenants(application);
 
             assertThat(rejected(result).problems())
                     .singleElement()
@@ -251,6 +239,78 @@ class ApplicationServiceTest {
     @Nested
     class SubmitReferencingDetailsTest {
 
-        // The previous developer did not write any tests for this behaviour.
+        @Test
+        void doesNotRunReferencingUntilEveryTenantHasSubmitted() {
+            TenancyApplication application = sentApplication(priya(), tom());
+
+            service.submitReferencingDetails(application, idOf(application, 0), standard());
+
+            assertThat(referencingService.calls()).isZero();
+            assertThat(emailSender.sent("SIGN_TENANCY")).isEmpty();
+            assertThat(emailSender.sent("UNSUCCESSFUL")).isEmpty();
+            assertThat(application.status()).isEqualTo(ApplicationStatus.SENT);
+        }
+
+        @Test
+        void runsReferencingOnceWhenTheLastTenantSubmits() {
+            TenancyApplication application = sentApplication(priya(), tom());
+
+            service.submitReferencingDetails(application, idOf(application, 0), standard());
+            service.submitReferencingDetails(application, idOf(application, 1), standard());
+
+            assertThat(referencingService.calls()).isEqualTo(1);
+            assertThat(emailSender.sent("SIGN_TENANCY")).containsExactly("priya@example.com", "tom@example.com");
+            assertThat(emailSender.sent("UNSUCCESSFUL")).isEmpty();
+            assertThat(application.status()).isEqualTo(ApplicationStatus.REFERENCED);
+            assertThat(application.referencingOutcome()).contains(ReferencingOutcome.PASSED);
+        }
+
+        @Test
+        void tellsEveryTenantWhenReferencingFails() {
+            referencingService.willReturn(ReferencingOutcome.FAILED);
+            TenancyApplication application = sentApplication(priya(), tom());
+
+            service.submitReferencingDetails(application, idOf(application, 0), standard());
+            service.submitReferencingDetails(application, idOf(application, 1), standard());
+
+            assertThat(emailSender.sent("UNSUCCESSFUL")).containsExactly("priya@example.com", "tom@example.com");
+            assertThat(emailSender.sent("SIGN_TENANCY")).isEmpty();
+            assertThat(application.referencingOutcome()).contains(ReferencingOutcome.FAILED);
+        }
+
+        @Test
+        void letsATenantCorrectTheirDetailsBeforeReferencing() {
+            TenancyApplication application = sentApplication(priya(), tom());
+
+            service.submitReferencingDetails(application, idOf(application, 0), earning("50000"));
+            service.submitReferencingDetails(application, idOf(application, 0), earning("52000"));
+
+            assertThat(referencingService.calls()).isZero();
+            assertThat(application.tenants().get(0).referencingDetails()).isEqualTo(earning("52000"));
+
+            service.submitReferencingDetails(application, idOf(application, 1), standard());
+
+            assertThat(referencingService.calls()).isEqualTo(1);
+        }
+
+        @Test
+        void refusesDetailsOnAnApplicationThatWasNotSent() {
+            TenancyApplication application = draft(DEPOSIT_PAID, MOVE_IN, priya());
+
+            assertThatThrownBy(() -> service.submitReferencingDetails(application, idOf(application, 0), standard()))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("SENT");
+            assertThat(referencingService.calls()).isZero();
+            assertThat(application.tenants().get(0).hasReferencingDetails()).isFalse();
+        }
+
+        @Test
+        void refusesATenantWhoIsNotOnTheApplication() {
+            TenancyApplication application = sentApplication(priya());
+
+            assertThatThrownBy(() -> service.submitReferencingDetails(application, tom().id(), standard()))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThat(referencingService.calls()).isZero();
+        }
     }
 }
